@@ -1,7 +1,7 @@
 # Roadmap: Erkenntnisse aus der Abrechnung 2025 und offene Arbeiten
 
-Stand: 25. Oktober 2026, `main` bei `b580222` (PR #111); zuvor 16. Oktober
-2026 (`bda4a82`, PR #85). Diese Datei ist die
+Stand: 11. Dezember 2026, `main` bei `728d374` (PR #132); zuvor 25. Oktober
+2026 (`b580222`, PR #111) und 16. Oktober 2026 (`bda4a82`, PR #85). Diese Datei ist die
 Arbeitsliste. Wer einen Punkt beginnt, trägt Branch/PR ein; nach dem Merge
 wird der Status auf „erledigt“ gesetzt. Reihenfolge = empfohlene
 Bearbeitungsfolge. Je Punkt gilt die verlinkte Task-Datei (AGENTS.md Regel 1–2).
@@ -10,14 +10,17 @@ Ziel: Die App soll auch für andere private Vermieter (z. B. aus der
 Immocation-Community) ohne Programmierkenntnisse eine prüffeste Abrechnung
 ermöglichen – insbesondere nach einem **Objektkauf im laufenden Jahr**.
 
-## Phase 0 – Offene Pull Requests (Stand 25. Oktober 2026)
+## Phase 0 – Offene Pull Requests (Stand 11. Dezember 2026)
 
-Die am 16. Oktober 2026 gelisteten PRs #69, #72, #76 und #79 sind erledigt.
+Erledigt seit 25. Oktober 2026: #101 (PR-37 Teil 3) gemergt; #106 durch
+neuere Dependabot-PRs ersetzt.
 
-| #    | Inhalt                                                     | Bewertung                            | Status                               |
-| ---- | ---------------------------------------------------------- | ------------------------------------ | ------------------------------------ |
-| #101 | Zählerstände aus Ablesebogen/Messdienst-CSV (PR-37 Teil 3) | seit 17.10.2026 offen, hinter `main` | auf `main` aktualisieren, CI prüfen  |
-| #106 | Dependabot: 14 Werkzeug-Updates                            | wie #69 auf Typecheck-Brüche prüfen  | CI prüfen, ggf. Korrektur-PR wie #72 |
+| #    | Inhalt                                                | Bewertung                           | Status    |
+| ---- | ----------------------------------------------------- | ----------------------------------- | --------- |
+| #137 | Dependabot: 17 Werkzeug-Updates                       | wie #69 auf Typecheck-Brüche prüfen | CI prüfen |
+| #119 | Dependabot: `actions/deploy-pages` 5.0.0 → 5.0.1      | Patch                               | CI prüfen |
+| #120 | Dependabot: `actions/download-artifact` 5.0.0 → 8.0.2 | Major-Sprung, Pages-Deploy prüfen   | CI prüfen |
+| #121 | Dependabot: `actions/upload-artifact` 7.0.1 → 7.0.2   | Patch                               | CI prüfen |
 
 ## Phase 1 – Folge-PRs „Teil B“
 
@@ -31,18 +34,18 @@ Flächenverteilung); Nr. 4 Fernwärme zurückgestellt.
 
 ## Phase 2 – Neue Punkte aus der Abrechnung 2025 (Nutzerauftrag 16.10.2026)
 
-| Task                                           | Inhalt                                                                         | Abhängigkeit           | Status              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------- | ------------------- |
-| [PR-30](PR-30-EIGENTUEMERWECHSEL.md)           | Eigentümerwechsel im Jahr: Erwerberabrechnung, Bestände FIFO, Abschlag-Warnung | –                      | erledigt            |
-| [PR-31](PR-31-ZAEHLERSTAND-PLAUSIBILITAET.md)  | Zählerstand-Plausibilität (Stellenverlust, Vertauschung, Stillstand, Rücklauf) | PR-27 (Gradtage)       | erledigt            |
-| [PR-32](PR-32-ENERGIEBILANZ.md)                | Energiebilanz je Heizkreis (Nutzungsgrad, Jahresarbeitszahl)                   | –                      | erledigt            |
-| [PR-33](PR-33-MEHRJAHRESVERGLEICH.md)          | Mehrjahresvergleich je Wohnung und Kostenart mit Ausreißern                    | –                      | erledigt            |
-| [PR-34](PR-34-SCHAETZGRENZE-9A.md)             | § 9a Abs. 2: 25-%-Grenze vor jeder Schätzung anzeigen                          | –                      | erledigt            |
-| [PR-35](PR-35-A3-FELDER-OBERFLAECHE.md)        | Prüfliste „neue Angaben nach Import“ (§ 9b-Auswahl seit #82 vorhanden)         | –                      | erledigt            |
-| [PR-36](PR-36-REFERENZDATEN.md)                | DWD-Klimafaktoren und Heizspiegel als mitgelieferte Tabellen                   | –                      | erledigt            |
-| [PR-37](PR-37-IMPORT-BEISPIELOBJEKT.md)        | Excel/CSV-Import (Mieter, Ablesebögen, Messdienst) und anonymes Beispielobjekt | PR-HEIZKV-IMPORT       | Teil 3 in PR (#101) |
-| [PR-38](PR-38-KURZANLEITUNG-KLEINVERMIETER.md) | Kurzanleitung „Erste Abrechnung in 60 Minuten“                                 | PR-37 (Beispielobjekt) | erledigt            |
-| [PR-44](PR-44-MEDIEN-MUSTERABRECHNUNG.md)      | Screenshots, Bedienhinweise und Musterabrechnungen (ADR-0012)                  | PR-37, PR-38           | erledigt            |
+| Task                                           | Inhalt                                                                         | Abhängigkeit           | Status          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------- | --------------- |
+| [PR-30](PR-30-EIGENTUEMERWECHSEL.md)           | Eigentümerwechsel im Jahr: Erwerberabrechnung, Bestände FIFO, Abschlag-Warnung | –                      | erledigt        |
+| [PR-31](PR-31-ZAEHLERSTAND-PLAUSIBILITAET.md)  | Zählerstand-Plausibilität (Stellenverlust, Vertauschung, Stillstand, Rücklauf) | PR-27 (Gradtage)       | erledigt        |
+| [PR-32](PR-32-ENERGIEBILANZ.md)                | Energiebilanz je Heizkreis (Nutzungsgrad, Jahresarbeitszahl)                   | –                      | erledigt        |
+| [PR-33](PR-33-MEHRJAHRESVERGLEICH.md)          | Mehrjahresvergleich je Wohnung und Kostenart mit Ausreißern                    | –                      | erledigt        |
+| [PR-34](PR-34-SCHAETZGRENZE-9A.md)             | § 9a Abs. 2: 25-%-Grenze vor jeder Schätzung anzeigen                          | –                      | erledigt        |
+| [PR-35](PR-35-A3-FELDER-OBERFLAECHE.md)        | Prüfliste „neue Angaben nach Import“ (§ 9b-Auswahl seit #82 vorhanden)         | –                      | erledigt        |
+| [PR-36](PR-36-REFERENZDATEN.md)                | DWD-Klimafaktoren und Heizspiegel als mitgelieferte Tabellen                   | –                      | erledigt        |
+| [PR-37](PR-37-IMPORT-BEISPIELOBJEKT.md)        | Excel/CSV-Import (Mieter, Ablesebögen, Messdienst) und anonymes Beispielobjekt | PR-HEIZKV-IMPORT       | erledigt (#101) |
+| [PR-38](PR-38-KURZANLEITUNG-KLEINVERMIETER.md) | Kurzanleitung „Erste Abrechnung in 60 Minuten“                                 | PR-37 (Beispielobjekt) | erledigt        |
+| [PR-44](PR-44-MEDIEN-MUSTERABRECHNUNG.md)      | Screenshots, Bedienhinweise und Musterabrechnungen (ADR-0012)                  | PR-37, PR-38           | erledigt        |
 
 ## Phase 3 – Schlanke Erweiterungen (Nutzerauftrag 17.10.2026)
 
@@ -89,7 +92,7 @@ Auditbericht liegt nicht im Repository (`SECURITY.md`).
 | [PR-47](PR-47-PDF-INHALTE-HAERTEN.md)           | PDF-Inhalte nur aus geprüften Werten (Snapshot-Prüfung, Textzwang)         | –            | erledigt (#124) |
 | [PR-49](PR-49-EIGENE-HERKUNFT-UND-PAGES.md)     | Eigene Browser-Herkunft statt geteiltem github.io; Pages-Deploy absichern  | Inhaber (A)  | offen           |
 | [PR-48](PR-48-RECHENLAUF-AN-EINGABEN-BINDEN.md) | Rechenlauf per `inputSha256` an Eingaben binden; Import gesperrter Stände  | PR-47        | erledigt (#126) |
-| [PR-51](PR-51-IMPORT-ROBUSTHEIT.md)             | CSV-Dezimaltrennzeichen, Personenzahl, Legacy-IDs, Nachschlagetabellen     | –            | in PR           |
+| [PR-51](PR-51-IMPORT-ROBUSTHEIT.md)             | CSV-Dezimaltrennzeichen, Personenzahl, Legacy-IDs, Nachschlagetabellen     | –            | erledigt (#130) |
 | [PR-52](PR-52-EXPORTDATEIEN-UND-SNAPSHOTS.md)   | Eindeutige PDF-Dateinamen, Aufbewahrung zukünftiger Snapshots              | –            | erledigt (#128) |
 | [PR-50](PR-50-CI-RELEASE-HAERTUNG.md)           | Install-Skripte, pnpm-Hash, Archivprüfer, `.gitignore`, Vite ohne HMR      | –            | erledigt (#129) |
 | [PR-53](PR-53-SECURITY-AUDIT-FOLGELAUF.md)      | Folgelauf (standard) über `apps/web`, `packages/core` und Zurückgestelltes | PR-47–PR-49  | offen           |
@@ -99,6 +102,33 @@ Empfehlung, E-48-2 = A, E-48-3 = A (Annahme, mit #126 bestätigt), E-52-1 = nur
 anzeigen, E-51-1 = A, E-51-2 = 20; E-51-3 und E-51-4 als Annahme ohne Schema-
 oder ID-Änderung (im PR benannt). Offen: E-49-1. PR-49 Teil A (Pages-Seiten im
 Konto prüfen, Environment auf `main` beschränken) braucht keinen Code.
+
+## Phase 5 – Erkenntnisse aus dem Abgleich der Abrechnung 2025 (Nutzerauftrag 11.12.2026)
+
+Grundlage: lokaler, bereinigter Abgleich einer produktiven Abrechnung 2025
+gegen `main` (keine Originalwerte im Repository). Bereits im Code vorhanden
+und nur in den Daten nicht genutzt: Fernablesung/Monatsinformation
+(ADR-0014, Prüfung ab Zeitraum 2027), Durchschnittsnutzer (ADR-0004),
+Steuern und Abgaben je Lieferung (ADR-0011), CO₂-Preis je Los und § 9
+Warmwasser (ADR-0010), Wasser nach Zähler (ADR-0013). Kein Code nötig für:
+Zählertausch auf Funk bis 31.12.2026 (§ 5 Abs. 3 HeizKV), Wahl der
+Abrechnungseinheit Wasser. Eine Mischverteilung (teils Zähler, teils
+Fläche) wird bewusst nicht gebaut.
+
+| Task                                                   | Inhalt                                                                  | Abhängigkeit     | Status |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- | ---------------- | ------ |
+| [PR-54](PR-54-RECHENLOGIK-AUSSERHALB-DER-APP.md)       | Overlay- und Korrekturskripte erfassen, Logik in die App übernehmen     | lokale Sichtung  | offen  |
+| [PR-55](PR-55-NICHT-UMLAGEFAEHIGE-ANLAGENKOSTEN.md)    | Prüfregel Anlagenmiete/Contracting in Heizkosten (§ 7 Abs. 2, 4 HeizKV) | –                | offen  |
+| [PR-56](PR-56-PFLICHTANGABEN-6A-VOR-FREIGABE.md)       | § 6a-Angaben mit Kürzungsrisiko vor PDF-Freigabe verbindlich            | –                | offen  |
+| [PR-57](PR-57-UMBUCHUNG-BRENNSTOFFKONTEN.md)           | Umbuchung von Brennstoff zwischen Heizkreisen (FIFO)                    | –                | offen  |
+| [PR-58](PR-58-NUTZERWECHSEL-MEHRENTGELT.md)            | Mehrentgelt durch Nutzerwechsel als Vermieteranteil (ADR-0015)          | –                | offen  |
+| [PR-59](PR-59-PRUEFREGELN-VORPERIODE-9B-ZEITRAEUME.md) | Prüfregeln Vorperiode, § 9b-Vorrang, überschneidende Leistungszeiträume | PR-41 abgleichen | offen  |
+| [PR-60](PR-60-VORLAEUFIGE-RECHNUNGEN.md)               | Vorläufige/geschätzte Rechnungen kennzeichnen, Hinweis im Folgejahr     | –                | offen  |
+| [PR-61](PR-61-RECHENWEG-GERUNDETER-VERBRAUCH.md)       | Rechenweg im PDF mit gerundetem Verbrauch                               | –                | offen  |
+
+Reihenfolge = Tabellenfolge. PR-55, PR-57, PR-58 ändern Schema bzw.
+Rechenvertrag und laufen nacheinander (je mit ADR); PR-59 bis PR-61 können
+parallel laufen. Entschieden (Nutzer, 11.12.2026): alle Entscheidungen nach Empfehlung (E-54-2 bis E-60-1). Offen: E-54-1 (nach Bestandsaufnahme).
 
 ## Arbeitsweise
 
