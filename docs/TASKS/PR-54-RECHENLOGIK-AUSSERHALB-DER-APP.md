@@ -41,10 +41,12 @@ Teil 2 erzeugt eigene Tasks mit eigenen Pfaden.
 - Teil 3: Export-Protokoll enthält Hash je PDF; veränderte Datei wird beim
   Prüflauf gemeldet.
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
+
+Offen bleibt E-54-1 (nach der Bestandsaufnahme).
 
 - **E-54-1:** Einordnung je Skript nach Bestandsaufnahme (Maintainer).
-- **E-54-2:** PDF-Hash im Export-Protokoll: A) umsetzen (Empfehlung),
+- **E-54-2 = A:** PDF-Hash im Export-Protokoll: A) umsetzen (Empfehlung),
   B) nicht nötig, weil Overlay-Logik vollständig in die App wandert.
 
 ## Abhängigkeit

@@ -54,11 +54,11 @@ Tests, Migrationsauswirkung „keine“).
   `metering_equipment_rental` keine.
 - Schema-Roundtrip mit und ohne Kennzeichen.
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
 
-- **E-55-1:** `plant_rental` auf Mieter: A) Fehler, blockiert Freigabe
+- **E-55-1 = A:** `plant_rental` auf Mieter: A) Fehler, blockiert Freigabe
   (Empfehlung), B) Warnung.
-- **E-55-2:** Schlagwortliste (Vorschlag: Miete, Leasing, Contracting,
+- **E-55-2 = Vorschlag:** Schlagwortliste (Vorschlag: Miete, Leasing, Contracting,
   Wärmelieferung, Anlagenmiete, Finanzierung), Groß-/Kleinschreibung egal.
 
 ## Status

@@ -48,13 +48,13 @@ unvollständige Angaben nach § 6a berechtigen zur Kürzung um 3 %
 - Los mit Lieferdatum im Vorjahr ohne Lospreis ergibt Prüfhinweis.
 - PDF-Text für Anfangsbestand ohne Angaben.
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
 
-- **E-56-1:** A) Begründungspflicht (Empfehlung: erhält Handlungsfreiheit
+- **E-56-1 = A:** A) Begründungspflicht (Empfehlung: erhält Handlungsfreiheit
   bei Einzelfällen, dokumentiert die bewusste Entscheidung), B) Blocker.
-- **E-56-2:** Anfangsbestand ohne Rechnung: A) Hinweistext im PDF
+- **E-56-2 = A:** Anfangsbestand ohne Rechnung: A) Hinweistext im PDF
   (Empfehlung), B) weiterhin Warnung ohne PDF-Text.
-- **E-56-3:** Ob eine nachgereichte § 6a-Angabe die Kürzung abwendet, ist
+- **E-56-3 = zur Kenntnis:** Ob eine nachgereichte § 6a-Angabe die Kürzung abwendet, ist
   rechtlich nicht geklärt. Die App trifft dazu keine Aussage.
 
 ## Status

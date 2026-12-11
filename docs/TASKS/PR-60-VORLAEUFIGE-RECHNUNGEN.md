@@ -38,9 +38,9 @@ Gesamtabrechnung), `apps/web/src/features/costs`,
 - Folgejahr listet die vorläufigen Positionen des Vorjahres.
 - Schema-Roundtrip mit und ohne Kennzeichen.
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
 
-- **E-60-1:** Kennzeichnung auch in der Einzelabrechnung: A) nein
+- **E-60-1 = A:** Kennzeichnung auch in der Einzelabrechnung: A) nein
   (Empfehlung), B) ja, mit Hinweis auf Ausgleich im Folgejahr.
 
 ## Status

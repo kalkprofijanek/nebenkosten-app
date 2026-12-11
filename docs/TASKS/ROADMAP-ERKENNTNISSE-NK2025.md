@@ -128,8 +128,7 @@ Fläche) wird bewusst nicht gebaut.
 
 Reihenfolge = Tabellenfolge. PR-55, PR-57, PR-58 ändern Schema bzw.
 Rechenvertrag und laufen nacheinander (je mit ADR); PR-59 bis PR-61 können
-parallel laufen. Offene Entscheidungen stehen in den Task-Dateien
-(E-54-1 bis E-60-1).
+parallel laufen. Entschieden (Nutzer, 11.12.2026): alle Entscheidungen nach Empfehlung (E-54-2 bis E-60-1). Offen: E-54-1 (nach Bestandsaufnahme).
 
 ## Arbeitsweise
 

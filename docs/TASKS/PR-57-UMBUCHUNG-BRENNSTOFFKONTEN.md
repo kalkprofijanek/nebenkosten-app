@@ -45,12 +45,12 @@ Schema- und Rechenvertragsänderung: vor Umsetzung ADR anlegen.
 - Menge über Bestand ergibt Fehler.
 - Schema-Roundtrip; Kontrolldifferenz 0.
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
 
-- **E-57-1:** Bewertung des Abgangs: A) FIFO aus dem abgebenden Konto
+- **E-57-1 = A:** Bewertung des Abgangs: A) FIFO aus dem abgebenden Konto
   (Empfehlung, konsistent zu ADR-0010), B) Durchschnittspreis, C) frei
   eingegeben.
-- **E-57-2:** Umbuchung zwischen Objekten (verschiedene Eigentümer) ist
+- **E-57-2 = wie vorgeschlagen:** Umbuchung zwischen Objekten (verschiedene Eigentümer) ist
   ausgeschlossen; dafür bleibt die Lieferung mit Rechnung.
 
 ## Status

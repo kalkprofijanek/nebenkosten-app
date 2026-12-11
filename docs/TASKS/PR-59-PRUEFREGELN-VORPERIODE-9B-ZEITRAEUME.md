@@ -44,10 +44,10 @@ Abrechnung 2025). Priorität 6. Nur Prüfhinweise, keine Rechenänderung.
 - Zwei Versicherungsbelege mit überlappendem Zeitraum ergeben Warnung;
   aneinandergrenzende Zeiträume nicht.
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
 
-- **E-59-1:** Schwelle Vorperiode: ±50 % (Vorschlag).
-- **E-59-2:** Überschneidung bei fehlendem Leistungszeitraum: A) kein
+- **E-59-1 = ±50 %:** Schwelle Vorperiode: ±50 % (Vorschlag).
+- **E-59-2 = A:** Überschneidung bei fehlendem Leistungszeitraum: A) kein
   Befund (Empfehlung), B) Hinweis „Leistungszeitraum fehlt“.
 
 ## Status

@@ -45,12 +45,12 @@ Rechenvertragsänderung: ADR-0015 ergänzen oder neues ADR.
 - Option aus: Verteilung wie bisher, Warnung erscheint.
 - Kontrolldifferenz 0, Restcent-Regeln unverändert (ROUNDING.md).
 
-## Offene Entscheidungen
+## Entscheidungen (Nutzer, 11.12.2026: „nach Empfehlung“)
 
-- **E-58-1:** Option am Abrechnungszeitraum (Empfehlung) oder je Kostenart.
-- **E-58-2:** Vorgabe für neue Zeiträume: A) Vermieter trägt (Empfehlung),
+- **E-58-1 = am Abrechnungszeitraum:** Option am Abrechnungszeitraum (Empfehlung) oder je Kostenart.
+- **E-58-2 = A:** Vorgabe für neue Zeiträume: A) Vermieter trägt (Empfehlung),
   B) wie bisher verteilen.
-- **E-58-3:** Rückwirkung auf bereits abgeschlossene Zeiträume: nein
+- **E-58-3 = nein:** Rückwirkung auf bereits abgeschlossene Zeiträume: nein
   (Empfehlung); abgeschlossene Zeiträume bleiben unverändert.
 
 ## Status
