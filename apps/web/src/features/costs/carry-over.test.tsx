@@ -119,6 +119,7 @@ describe('Kostenarten aus dem Vorjahr übernehmen', () => {
         laborSharePercent: 0,
         hideWhenZero: true,
         meteringFee: false,
+        heatingCostNature: 'regular',
       }),
       category('53000000-0000-4000-8000-000000000003', IDS.otherPeriod, {
         label: 'Fremdes Objekt',
@@ -152,6 +153,7 @@ describe('Kostenarten aus dem Vorjahr übernehmen', () => {
         laborSharePercent: 0,
         hideWhenZero: true,
         meteringFee: false,
+        heatingCostNature: 'regular',
       },
     ])
     expect(file.billingData.costCategories).toHaveLength(3)

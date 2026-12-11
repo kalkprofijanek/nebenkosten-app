@@ -141,6 +141,27 @@ export function CostCategoryFields({
           </select>
         </label>
       ) : null}
+      {kind === 'heating' ? (
+        <label>
+          <span>Art der Heizungskosten (§ 7 HeizKV)</span>
+          <select
+            name="heatingCostNature"
+            defaultValue={category?.heatingCostNature ?? ''}
+          >
+            <option value="">nicht unterschieden</option>
+            <option value="regular">
+              gewöhnliche Betriebskosten (geprüft)
+            </option>
+            <option value="plant_rental">
+              Miete, Leasing oder Finanzierung der Heizungsanlage (nicht
+              umlagefähig)
+            </option>
+            <option value="heat_supply_contract">
+              Wärmelieferung (Contracting)
+            </option>
+          </select>
+        </label>
+      ) : null}
     </>
   )
 }

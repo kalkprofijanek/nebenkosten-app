@@ -118,7 +118,7 @@ Fläche) wird bewusst nicht gebaut.
 | Task                                                   | Inhalt                                                                  | Abhängigkeit     | Status |
 | ------------------------------------------------------ | ----------------------------------------------------------------------- | ---------------- | ------ |
 | [PR-54](PR-54-RECHENLOGIK-AUSSERHALB-DER-APP.md)       | Overlay- und Korrekturskripte erfassen, Logik in die App übernehmen     | lokale Sichtung  | offen  |
-| [PR-55](PR-55-NICHT-UMLAGEFAEHIGE-ANLAGENKOSTEN.md)    | Prüfregel Anlagenmiete/Contracting in Heizkosten (§ 7 Abs. 2, 4 HeizKV) | –                | offen  |
+| [PR-55](PR-55-NICHT-UMLAGEFAEHIGE-ANLAGENKOSTEN.md)    | Prüfregel Anlagenmiete/Contracting in Heizkosten (§ 7 Abs. 2, 4 HeizKV) | –                | in PR  |
 | [PR-56](PR-56-PFLICHTANGABEN-6A-VOR-FREIGABE.md)       | § 6a-Angaben mit Kürzungsrisiko vor PDF-Freigabe verbindlich            | –                | offen  |
 | [PR-57](PR-57-UMBUCHUNG-BRENNSTOFFKONTEN.md)           | Umbuchung von Brennstoff zwischen Heizkreisen (FIFO)                    | –                | offen  |
 | [PR-58](PR-58-NUTZERWECHSEL-MEHRENTGELT.md)            | Mehrentgelt durch Nutzerwechsel als Vermieteranteil (ADR-0015)          | –                | offen  |

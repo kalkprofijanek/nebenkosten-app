@@ -279,6 +279,14 @@ kostenabrechnung), `reading`, `device_rental`, `calibration`, `other`; leer =
 nicht unterschieden. Dient der Erkennung von Doppelansätzen und der
 Vorschau des Abrechnungsentgelts.
 
+`CostCategory.heatingCostNature` (optional, additiv in Schema v5; ADR-0016):
+Art der Heizungskosten – `regular` (geprüft, gewöhnliche Betriebskosten),
+`plant_rental` (Miete, Leasing oder Finanzierung der Heizungsanlage, nicht
+umlagefähig nach § 7 Abs. 2 HeizKV), `heat_supply_contract` (Wärmelieferung,
+§ 7 Abs. 4 HeizKV, § 556c BGB); leer = nicht unterschieden. Steuert nur
+Prüfungen, nicht die Verteilung. Miete von Erfassungsgeräten bleibt
+`meteringFeeKind = device_rental`.
+
 ### 3.11 CostEntry / Kostenbuchung oder Rechnung (`costEntrySchema`)
 
 Legacy: `Beleg` (`Kostenart.rechnungen[]`).

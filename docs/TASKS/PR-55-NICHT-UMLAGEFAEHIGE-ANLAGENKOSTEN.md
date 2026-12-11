@@ -61,6 +61,22 @@ Tests, Migrationsauswirkung „keine“).
 - **E-55-2 = Vorschlag:** Schlagwortliste (Vorschlag: Miete, Leasing, Contracting,
   Wärmelieferung, Anlagenmiete, Finanzierung), Groß-/Kleinschreibung egal.
 
+## Umsetzung
+
+Vertrag: [ADR-0016](../DECISIONS/ADR-0016-NICHT-UMLAGEFAEHIGE-ANLAGENKOSTEN.md).
+Abweichung vom Entwurf in Umfang 1: `heatingCostNature` kennt nur `regular`,
+`plant_rental` und `heat_supply_contract`. Die Miete von Erfassungsgeräten
+bleibt bei `meteringFeeKind = device_rental` (ADR-0015), damit es keine zwei
+Felder für dieselbe Aussage gibt; `fuel` entfällt, weil Brennstoff über
+Lieferungen läuft.
+
+- `packages/schema/src/entities/costs.ts`: `heatingCostNatureSchema`,
+  `CostCategory.heatingCostNature` (additiv, Schema v5).
+- `packages/validators/src/heating-cost-nature.ts`: drei Prüfhinweise,
+  Schlagwortliste `PLANT_RENTAL_PATTERN`.
+- `apps/web`: Auswahl „Art der Heizungskosten“, Übernahme aus dem Vorjahr,
+  Verweis aus der Prüfliste.
+
 ## Status
 
-offen.
+umgesetzt (Branch `claude/pr-55-anlagenkosten`).
