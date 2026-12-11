@@ -22,6 +22,8 @@ overrides:
   browserslist: '>=4.28.7 <5'
   nanoid: '3.3.18'
   postcss: '>=8.5.23'
+  # cross-spawn Windows command/argument injection fixes (7.1.1).
+  cross-spawn: '>=7.1.1 <8'
   # GHSA-mrhx-c7xc-m3w5 (zod memory exhaustion, 4.6.6).
   'zod@>=4.0.0 <4.6.6': '4.6.6'
   # GHSA-68fv-2mgg-jv7q (source-map-js event-loop DoS).

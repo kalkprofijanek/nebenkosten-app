@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Sicherheit: `cross-spawn` auf 7.1.2 angehoben**: Override in
+  `pnpm-workspace.yaml` behebt drei Lücken (1 kritisch, 2 hoch) in der
+  Entwicklungsabhängigkeit von ESLint; `pnpm audit --audit-level high` ist
+  wieder grün,
 - **Robustere Importe (PR-51)**: Beim Zählerstand- und Monatsstand-Import
   ist das Dezimaltrennzeichen wählbar (Vorgabe Komma); ein Messdienst-Wert
   `12.345` mit Punkt wurde bisher als 12345 gelesen. Die Mieterliste nimmt bei
