@@ -78,6 +78,23 @@ export const meteringFeeKindSchema = z.enum([
 export type MeteringFeeKind = z.infer<typeof meteringFeeKindSchema>
 
 /**
+ * Art der Heizungskosten (§ 7 Abs. 2 und 4 HeizKV, ADR-0016):
+ * `regular` = geprüft, gewöhnliche Betriebskosten der Heizung;
+ * `plant_rental` = Miete, Leasing oder Finanzierung der Heizungsanlage
+ *   (nicht umlagefähig);
+ * `heat_supply_contract` = Entgelt einer Wärmelieferung (Contracting),
+ *   umlagefähig nur mit vertraglicher Grundlage bzw. nach § 556c BGB.
+ * Miete von Erfassungsgeräten bleibt `meteringFeeKind = device_rental`.
+ * Leer = nicht unterschieden.
+ */
+export const heatingCostNatureSchema = z.enum([
+  'regular',
+  'plant_rental',
+  'heat_supply_contract',
+])
+export type HeatingCostNature = z.infer<typeof heatingCostNatureSchema>
+
+/**
  * CostCategory / Kostenart eines Abrechnungsjahres (Legacy: `Kostenart`
  * ohne die Beleg-Beträge — Beträge leben in `CostEntry`).
  */
@@ -118,6 +135,8 @@ export const costCategorySchema = z.strictObject({
   meteringFee: z.boolean().nullish(),
   /** Art des Entgelts (additiv, Schema v5; ADR-0015). */
   meteringFeeKind: meteringFeeKindSchema.nullish(),
+  /** Art der Heizungskosten (additiv, Schema v5; ADR-0016). */
+  heatingCostNature: heatingCostNatureSchema.nullish(),
   /**
    * Verbrauch laut Hauptwasserzähler im Abrechnungszeitraum in m³, nur zum
    * Abgleich mit der Summe der Wohnungszähler; verteilt wird stets nach den

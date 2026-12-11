@@ -458,4 +458,48 @@ describe('Kosten-Commands', () => {
       }),
     ).toThrow('Ungültige Eingabe für meteringFee.')
   })
+
+  it('setzt und entfernt die Art der Heizungskosten (ADR-0016)', () => {
+    const base = {
+      kind: 'heating',
+      label: 'Fiktive Anlagenmiete',
+      scope: { kind: 'building', buildingId: IDS.building },
+    } as const
+    const source = addCostCategory(
+      validFile(),
+      {
+        billingPeriodId: IDS.billingPeriod,
+        ...base,
+        heatingCostNature: 'plant_rental',
+      },
+      () => IDS.category,
+    )
+    expect(source.billingData.costCategories[0]?.heatingCostNature).toBe(
+      'plant_rental',
+    )
+    const changed = updateCostCategory(source, IDS.category, {
+      ...base,
+      heatingCostNature: 'heat_supply_contract',
+    })
+    expect(changed.billingData.costCategories[0]?.heatingCostNature).toBe(
+      'heat_supply_contract',
+    )
+    const kept = updateCostCategory(changed, IDS.category, base)
+    expect(kept.billingData.costCategories[0]?.heatingCostNature).toBe(
+      'heat_supply_contract',
+    )
+    const cleared = updateCostCategory(changed, IDS.category, {
+      ...base,
+      heatingCostNature: null,
+    })
+    expect('heatingCostNature' in cleared.billingData.costCategories[0]!).toBe(
+      false,
+    )
+    expect(() =>
+      updateCostCategory(source, IDS.category, {
+        ...base,
+        heatingCostNature: 'fuel',
+      }),
+    ).toThrow()
+  })
 })

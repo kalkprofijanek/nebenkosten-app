@@ -25,6 +25,7 @@ import {
   billingServiceDuplicateIssues,
   invoiceAmountIssues,
 } from './billing-service-fee'
+import { heatingCostNatureIssues } from './heating-cost-nature'
 
 function report(
   id: string,
@@ -121,6 +122,7 @@ export function validateBillingPeriod(
     issues.push(value),
   )
   invoiceAmountIssues(parsed.data, period, (value) => issues.push(value))
+  heatingCostNatureIssues(parsed.data, period, (value) => issues.push(value))
   try {
     const input = createCalculationInput(parsed.data, billingPeriodId)
     const output = calculateBilling(input)

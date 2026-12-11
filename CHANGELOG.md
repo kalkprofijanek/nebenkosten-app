@@ -4,6 +4,17 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Nicht umlagefähige Anlagenkosten in den Heizkosten (PR-55, ADR-0016)**:
+  Heizungs-Kostenarten lassen sich als „gewöhnliche Betriebskosten“, „Miete,
+  Leasing oder Finanzierung der Heizungsanlage“ oder „Wärmelieferung
+  (Contracting)“ einordnen. Wird die Miete der Heizungsanlage auf Mieter
+  umgelegt, meldet die Prüfung einen Fehler (§ 7 Abs. 2 HeizKV); bei
+  Wärmelieferung ist die vertragliche Grundlage zu bestätigen (§ 7 Abs. 4
+  HeizKV, § 556c BGB). Ohne Einordnung warnt die Prüfung, wenn Bezeichnung,
+  Abrechnungstext oder Beleg auf Miete, Leasing, Contracting, Wärmelieferung
+  oder Finanzierung hindeuten; Entgelte der Verbrauchserfassung wie
+  „Gerätemiete Wärmezähler“ sind ausgenommen. Die Verteilung ändert sich
+  nicht,
 - **Robustere Importe (PR-51)**: Beim Zählerstand- und Monatsstand-Import
   ist das Dezimaltrennzeichen wählbar (Vorgabe Komma); ein Messdienst-Wert
   `12.345` mit Punkt wurde bisher als 12345 gelesen. Die Mieterliste nimmt bei
