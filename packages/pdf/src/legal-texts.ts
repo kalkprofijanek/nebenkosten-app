@@ -141,8 +141,8 @@ export function additionalPaymentText(options: {
 }
 
 /**
- * Hinweis bei Guthaben. Nach Auszug gibt es keine nächste Miete mehr, mit
- * der verrechnet werden könnte – dann nur Überweisung.
+ * Hinweis bei Guthaben: Es wird immer überwiesen, nie mit der Miete
+ * verrechnet. Nach Auszug wird zusätzlich die Bankverbindung erfragt.
  */
 export function creditText(
   amount: string,
@@ -150,7 +150,7 @@ export function creditText(
 ): string {
   return options.movedOut
     ? `Ihr Guthaben von ${amount} überweisen wir Ihnen innerhalb von vier Wochen. Bitte teilen Sie uns hierfür Ihre aktuelle Bankverbindung mit.`
-    : `Ihr Guthaben von ${amount} überweisen wir Ihnen innerhalb von vier Wochen bzw. verrechnen es mit der nächsten Miete.`
+    : `Ihr Guthaben von ${amount} überweisen wir Ihnen innerhalb von vier Wochen.`
 }
 
 /** Bildunterschrift zum EPC-QR-Code (PR-39). */
