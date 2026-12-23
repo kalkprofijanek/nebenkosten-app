@@ -100,6 +100,45 @@ anzeigen, E-51-1 = A, E-51-2 = 20; E-51-3 und E-51-4 als Annahme ohne Schema-
 oder ID-Änderung (im PR benannt). Offen: E-49-1. PR-49 Teil A (Pages-Seiten im
 Konto prüfen, Environment auf `main` beschränken) braucht keinen Code.
 
+## Offen – Nutzerwechsel, Leerstand und Heizkostenaufteilung
+
+Grundlage sind das [fiktive Beispielobjekt](../beispiel/README.md), der
+Rechenvergleich mit Mietfuchs und die Prüfung von
+[§ 9b HeizkostenV](https://www.gesetze-im-internet.de/heizkostenv/__9b.html).
+
+- [ ] **Freigabe bei Belegungslücken sperren.** Für jede abzurechnende
+  Wohnung die Nutzungszeiträume innerhalb der Abrechnungsperiode prüfen.
+  Eine Lücke als blockierenden Fehler mit Wohnung und Beginn und Ende des
+  fehlenden Zeitraums ausgeben. Ein ausdrücklich erfasster Leerstand zählt
+  als abgedeckt und sein Kostenanteil geht an den Vermieter.
+  **Tests:** Lücken am Periodenanfang und -ende sowie zwischen zwei Nutzungen
+  sperren die Freigabe. Regression am Beispielobjekt: Fehlt der Leerstand in
+  Süd 6 ab 1. Oktober, muss die Freigabe trotz 0,00 € Kontrolldifferenz
+  scheitern. Mit erfasstem Leerstand ist sie möglich.
+- [ ] **Zeitanteiligen Warmwasser-Ersatzfall ergänzen.** Ist die
+  Zwischenablesung für Warmwasser unmöglich oder technisch unzureichend,
+  den betroffenen Warmwasserkostenanteil der Wohnung einschließlich des
+  sonst verbrauchsabhängigen Teils nach Kalendertagen auf die betroffenen
+  Nutzungen verteilen (§ 9b Abs. 3). Den Grund im Rechenweg ausweisen.
+  **Tests:** Jahresverbrauch mit fehlendem Zwischenstand, verwertbarer
+  Zwischenstand mit Vorrang für Messwerte, Wechsel in Leerstand und
+  centgenaue Erhaltung des Wohnungsbetrags. Kaltes Wasser bleibt beim
+  gewählten Betriebskostenschlüssel.
+- [ ] **Gradtagszahlen für Heizungsgrundkosten optional machen.** Je Heizkreis
+  und Abrechnungszeitraum bei Nutzerwechsel zwischen Kalendertagen und
+  Gradtagszahlen wählen (§ 9b Abs. 2). Kalendertage bleiben Standard und
+  gelten auch für Bestandsdaten ohne Auswahl. Den Maßstab und die Tage oder
+  Promille im PDF ausweisen. Bei verwertbarer Zwischenablesung bleiben die
+  Heizungsverbrauchskosten messwertbasiert und die Warmwassergrundkosten
+  zeitanteilig. Den vorhandenen Ersatzfall für Heizung nach § 9b Abs. 3
+  gesondert berücksichtigen.
+  **Tests:** Standard und Bestandsdaten ergeben die bisherigen Beträge. Die
+  Option verschiebt bei einem Wechsel die Heizungsgrundkosten zwischen den
+  Nutzungen, einschließlich ausdrücklich erfassten Leerstands, bei gleichem
+  Grundkostenbetrag der Wohnung. Heizungsverbrauch und Warmwasser bleiben
+  bei verwertbaren Messwerten gleich. PDF und Berechnung zeigen denselben
+  Maßstab.
+
 ## Arbeitsweise
 
 - Ein Task = ein Branch = ein PR; Tests zuerst; Format, Lint, Typecheck,
