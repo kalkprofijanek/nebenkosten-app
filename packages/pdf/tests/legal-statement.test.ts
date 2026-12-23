@@ -455,8 +455,9 @@ describe('Einzelabrechnung – formelle Vollständigkeit', () => {
       }),
     )
     expect(creditText).toContain(
-      'überweisen wir Ihnen innerhalb von vier Wochen bzw. verrechnen es mit der nächsten Miete',
+      'überweisen wir Ihnen innerhalb von vier Wochen.',
     )
+    expect(creditText).not.toContain('verrechnen')
     expect(creditText).toContain('Zusatz zum Guthaben')
 
     const balanced = text(
