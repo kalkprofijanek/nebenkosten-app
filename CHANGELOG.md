@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Sicherheit: Entwicklungsabhängigkeiten angehoben**: `vite` 8.3.7,
+  `cross-spawn` ab 7.1.1 und `parse5` 8.1.1 schließen gemeldete Lücken (hoch
+  und kritisch); `pnpm audit --audit-level high` ist wieder grün,
 - **Guthaben wird immer überwiesen**: Die Einzelabrechnung kündigt bei einem
   Guthaben nur noch die Überweisung innerhalb von vier Wochen an, nicht mehr
   die Verrechnung mit der nächsten Miete,
