@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Rechenweg der Vorauszahlungen in der Einzelabrechnung (#127)**: Unter den
+  Vorauszahlungen steht z. B. „12 × 280,00 € = 3.360,00 €“, bei
+  Jahresbeträgen der Tagesanteil. Grundlage ist der vereinbarte Betrag, nicht
+  der Zahlungseingang. Nachgeholt: #127 war nur in den Branch von #125
+  gelangt, nicht in `main`,
 - **Sicherheit: Entwicklungsabhängigkeiten angehoben**: `vite` 8.3.7,
   `cross-spawn` ab 7.1.1 und `parse5` 8.1.1 schließen gemeldete Lücken (hoch
   und kritisch); `pnpm audit --audit-level high` ist wieder grün,
