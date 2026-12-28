@@ -130,6 +130,83 @@ Reihenfolge = Tabellenfolge. PR-55, PR-57, PR-58 ändern Schema bzw.
 Rechenvertrag und laufen nacheinander (je mit ADR); PR-59 bis PR-61 können
 parallel laufen. Entschieden (Nutzer, 11.12.2026): alle Entscheidungen nach Empfehlung (E-54-2 bis E-60-1). Offen: E-54-1 (nach Bestandsaufnahme).
 
+## Offen – Nutzerwechsel, Leerstand und Heizkostenaufteilung
+
+Grundlage sind das [fiktive Beispielobjekt](../beispiel/README.md), der
+Rechenvergleich mit Mietfuchs und die Prüfung von
+[§ 9b HeizkostenV](https://www.gesetze-im-internet.de/heizkostenv/__9b.html).
+
+- [ ] **Freigabe bei Belegungslücken sperren.** Für jede abzurechnende
+  Wohnung die Nutzungszeiträume innerhalb der Abrechnungsperiode prüfen.
+  Eine Lücke als blockierenden Fehler mit Wohnung und Beginn und Ende des
+  fehlenden Zeitraums ausgeben. Ein ausdrücklich erfasster Leerstand zählt
+  als abgedeckt und sein Kostenanteil geht an den Vermieter.
+  **Tests:** Lücken am Periodenanfang und -ende sowie zwischen zwei Nutzungen
+  sperren die Freigabe. Regression am Beispielobjekt: Fehlt der Leerstand in
+  Süd 6 ab 1. Oktober, muss die Freigabe trotz 0,00 € Kontrolldifferenz
+  scheitern. Mit erfasstem Leerstand ist sie möglich.
+- [ ] **Zeitanteiligen Warmwasser-Ersatzfall ergänzen.** Ist die
+  Zwischenablesung für Warmwasser unmöglich oder technisch unzureichend,
+  den betroffenen Warmwasserkostenanteil der Wohnung einschließlich des
+  sonst verbrauchsabhängigen Teils nach Kalendertagen auf die betroffenen
+  Nutzungen verteilen (§ 9b Abs. 3). Den Grund im Rechenweg ausweisen.
+  **Tests:** Jahresverbrauch mit fehlendem Zwischenstand, verwertbarer
+  Zwischenstand mit Vorrang für Messwerte, Wechsel in Leerstand und
+  centgenaue Erhaltung des Wohnungsbetrags. Kaltes Wasser bleibt beim
+  gewählten Betriebskostenschlüssel.
+- [ ] **Gradtagszahlen für Heizungsgrundkosten optional machen.** Je Heizkreis
+  und Abrechnungszeitraum bei Nutzerwechsel zwischen Kalendertagen und
+  Gradtagszahlen wählen (§ 9b Abs. 2). Kalendertage bleiben Standard und
+  gelten auch für Bestandsdaten ohne Auswahl. Den Maßstab und die Tage oder
+  Promille im PDF ausweisen. Bei verwertbarer Zwischenablesung bleiben die
+  Heizungsverbrauchskosten messwertbasiert und die Warmwassergrundkosten
+  zeitanteilig. Den vorhandenen Ersatzfall für Heizung nach § 9b Abs. 3
+  gesondert berücksichtigen.
+  **Tests:** Standard und Bestandsdaten ergeben die bisherigen Beträge. Die
+  Option verschiebt bei einem Wechsel die Heizungsgrundkosten zwischen den
+  Nutzungen, einschließlich ausdrücklich erfassten Leerstands, bei gleichem
+  Grundkostenbetrag der Wohnung. Heizungsverbrauch und Warmwasser bleiben
+  bei verwertbaren Messwerten gleich. PDF und Berechnung zeigen denselben
+  Maßstab.
+
+## Offen – Brennstoffmenge und Kosten in der Einzelabrechnung
+
+Grundlage ist das Urteil des BGH vom 04.11.2026, VIII ZR 80/26 (Rn. 20, 24,
+27): Wird Brennstoff nach Verbrauch abgerechnet, muss die Abrechnung
+mindestens die im Zeitraum verbrauchte Menge und die dafür angesetzten Kosten
+nennen. Nur ein Geldbetrag macht diese Position formell unwirksam; nach
+Ablauf der Abrechnungsfrist ist die Nachforderung dafür ausgeschlossen. Der
+Fall betraf Heizöl in einem Einfamilienhaus, für Mehrfamilienhäuser nennt das
+Gericht denselben Mindestinhalt.
+
+Stand der App: Das Brennstoffkonto in der Einzelabrechnung weist
+Anfangsbestand, Lieferungen, Endbestand und Verbrauch mit Menge und Betrag
+aus. Fehlt die Menge ganz, ist `heating.energy_quantity_missing` aber nur eine
+Warnung. Sie lässt sich bestätigen, und das PDF zeigt dann „Energiekosten laut
+Rechnungen (ohne Mengenangabe)“.
+
+- [ ] **Freigabe ohne Brennstoffmenge sperren.** Für lagerfähige Brennstoffe
+  (Heizöl, Pellets, Flüssiggas) mit angesetzten Kosten, aber ohne
+  verbrauchte Menge oder Einheit einen blockierenden Fehler statt der Warnung
+  ausgeben. Für leitungsgebundene Energie (Strom, Erdgas, Fernwärme) bleibt
+  es bei der Warnung; das Urteil betrifft sie nicht unmittelbar. Reine
+  Nebenkosten einer Lieferung (z. B. Fracht) bleiben ohne Menge zulässig,
+  wenn die Energiequelle insgesamt eine verbrauchte Menge hat.
+  **Tests:** Heizöl mit Kosten ohne Menge sperrt die Freigabe auch bei
+  bestätigten Warnungen. Mit Menge ist sie möglich. Fracht ohne Menge neben
+  einer Lieferung mit Menge sperrt nicht. Strom ohne Menge warnt weiterhin.
+- [ ] **Teilweise fehlende Liefermengen melden.** Eine Lieferung mit Betrag,
+  deren Menge nicht erfasst ist, auch dann melden, wenn sie beschriftet ist
+  oder andere Lieferungen eine Menge haben. Sonst ist der ausgewiesene
+  Verbrauch zu niedrig. Eine bewusst mengenlose Position (`quantity: null`)
+  davon unterscheiden.
+  **Tests:** Zwei Lieferungen, eine ohne erfasste Menge, ergeben einen
+  Hinweis; eine bewusst mengenlose Position ergibt keinen.
+- [ ] **Mindestinhalt im PDF absichern.** Regressionstest der
+  Einzelabrechnung für Heizöl, Pellets und Flüssiggas: verbrauchte Menge mit
+  Einheit und zugehörige Kosten stehen im Dokument des Mieters, nicht nur in
+  der internen Gesamtabrechnung.
+
 ## Arbeitsweise
 
 - Ein Task = ein Branch = ein PR; Tests zuerst; Format, Lint, Typecheck,
