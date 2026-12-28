@@ -4,6 +4,75 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Nicht umlagefähige Anlagenkosten in den Heizkosten (PR-55, ADR-0016)**:
+  Heizungs-Kostenarten lassen sich als „gewöhnliche Betriebskosten“, „Miete,
+  Leasing oder Finanzierung der Heizungsanlage“ oder „Wärmelieferung
+  (Contracting)“ einordnen. Wird die Miete der Heizungsanlage auf Mieter
+  umgelegt, meldet die Prüfung einen Fehler (§ 7 Abs. 2 HeizKV); bei
+  Wärmelieferung ist die vertragliche Grundlage zu bestätigen (§ 7 Abs. 4
+  HeizKV, § 556c BGB). Ohne Einordnung warnt die Prüfung, wenn Bezeichnung,
+  Abrechnungstext oder Beleg auf Miete, Leasing, Contracting, Wärmelieferung
+  oder Finanzierung hindeuten; Entgelte der Verbrauchserfassung wie
+  „Gerätemiete Wärmezähler“ sind ausgenommen. Die Verteilung ändert sich
+  nicht,
+- **Sicherheit: Entwicklungsabhängigkeiten angehoben**: `vite` 8.3.7,
+  `cross-spawn` ab 7.1.1 und `parse5` 8.1.1 schließen gemeldete Lücken (hoch
+  und kritisch); `pnpm audit --audit-level high` ist wieder grün,
+- **Guthaben wird immer überwiesen**: Die Einzelabrechnung kündigt bei einem
+  Guthaben nur noch die Überweisung innerhalb von vier Wochen an, nicht mehr
+  die Verrechnung mit der nächsten Miete,
+- **Rechenweg der Vorauszahlungen in der Einzelabrechnung (#127)**: Unter den
+  Vorauszahlungen steht z. B. „12 × 280,00 € = 3.360,00 €“, bei
+  Jahresbeträgen der Tagesanteil. Grundlage ist der vereinbarte Betrag, nicht
+  der Zahlungseingang. Nachgeholt: #127 war nur in den Branch von #125
+  gelangt, nicht in `main`,
+- **Robustere Importe (PR-51)**: Beim Zählerstand- und Monatsstand-Import
+  ist das Dezimaltrennzeichen wählbar (Vorgabe Komma); ein Messdienst-Wert
+  `12.345` mit Punkt wurde bisher als 12345 gelesen. Die Mieterliste nimmt bei
+  „Personen“ nur ganze Zahlen von 0 bis 20 an. Fehlermeldungen nennen die Zeile
+  der Datei auch bei Leerzeilen. Monatsstände außerhalb der Einbauzeit eines
+  Zählers werden gemeldet. Die Legacy-Migration meldet eine Nutzer-ID, die in
+  mehreren Einheiten vorkommt, und scheitert nicht mehr an Statuswerten wie
+  `constructor`. Neue Prüfhinweise melden doppelte IDs und widersprüchliche
+  Verweise zwischen Belegung, Mietverhältnis und Einheit,
+- **CI- und Release-Härtung (PR-50)**: pnpm ist mit sha512 festgelegt und
+  wird in der CI daraus aktiviert; Install-Skripte von Abhängigkeiten sind
+  ausdrücklich gesperrt. Der Archivprüfer für Pages lehnt doppelte Pfade und
+  unbekannte tar-Formate ab. Schlüsseldateien (`*.pem`, `*.key`, `*.p12`,
+  `*.pfx`, `credentials.json`) sind ignoriert und als versionierte Dateien
+  gesperrt. `pnpm abrechnung`, `pnpm belegpruefung` und die Produktionsabnahme
+  öffnen keinen lokalen Vite-WebSocket mehr,
+- **Eindeutige PDF-Dateinamen und Snapshot-Aufbewahrung (PR-52)**: Eine
+  Einzelabrechnung kann eine Gesamtabrechnung nicht mehr überschreiben (z. B.
+  Einheit „Gesamtabrechnung“, Mieter „intern“); sie erhält dann `_2`. Das gilt
+  für `pnpm abrechnung`, ZIP-Export und Einzel-Download. Namensteile werden auf
+  60 Zeichen gekürzt. Nach einer zurückgestellten Systemuhr bleiben die
+  neuesten automatischen Snapshots erhalten. Die Sicherungsübersicht zeigt
+  Anzahl und Größe der angehefteten Sicherungsstände,
+- **Sicherheit: Rechenlauf an die Eingaben gebunden (PR-48)**: Jede
+  Berechnung speichert einen SHA-256 ihres Eingabestands (`inputSha256`).
+  Die Freigabe für PDF und der Abschluss verlangen eine Berechnung, die zu
+  den aktuellen Daten passt; der PDF-Export lehnt abweichende Stände ab.
+  Beim Import eines Backups werden PDF-freigegebene Jahre ohne passende
+  Berechnung und abgeschlossene Jahre mit abweichender Berechnung auf „In
+  Prüfung“ gesetzt; die Importvorschau nennt sie. Die Bankverbindung von
+  Firma und Objekt lässt sich nicht ändern, solange ein Jahr für PDF
+  freigegeben ist. Hinweis: Ein vor diesem Update freigegebenes Jahr muss vor
+  dem Abschluss einmal neu berechnet werden,
+- **Sicherheit: PDF-Inhalte nur aus geprüften Werten (PR-47)**: Der
+  PDF-Export prüft im gespeicherten Berechnungsstand auch die
+  Kostenpositionen (Texte, Beträge, Verteilung, Einheit, Bezug). Ein
+  abweichender Stand, etwa aus einem importierten Backup, wird wie ein
+  veralteter Stand zur Neuberechnung zurückgewiesen. Werte aus Daten werden
+  in Einzel- und Gesamtabrechnung nur noch als Text ausgegeben; Umlageschlüssel
+  und Anschreiben-Platzhalter werden nur über eigene Einträge nachgeschlagen
+  (`{{constructor}}` bleibt stehen). Der GiroCode entfernt Steuerzeichen aus
+  Empfänger und Verwendungszweck,
+- **Weitere Sicherheitsprüfungen in der CI**: `security.yml` ergänzt
+  Semgrep (Pull Requests scheitern nur an neuen Funden) und OSV-Scanner
+  über `pnpm-lock.yaml` (nur neue Schwachstellen blockieren);
+  `scorecard.yml` bewertet die Sicherheitspraxis des Repositorys mit
+  OpenSSF Scorecard. Übersicht aller Prüfungen in `SECURITY.md`,
 - **Sicherheitsprüfungen in der CI**: CodeQL (`security-extended`) für
   JavaScript/TypeScript und GitHub Actions bei jedem PR, Push auf `main` und
   wöchentlich; `guardrails.yml` durchsucht zusätzlich die gesamte

@@ -2,12 +2,16 @@ import {
   CORE_SNAPSHOT_FORMAT_VERSION,
   type CalculationOutput,
 } from '@nebenkosten/core'
-import { latestCalculationRun } from '@nebenkosten/validators'
+import {
+  calculationBinding,
+  latestCalculationRun,
+} from '@nebenkosten/validators'
 import { compatibleMeteringTrace } from './metering-snapshot'
-import type {
-  AppDataFile,
-  BillingPeriod,
-  OccupancyPeriod,
+import {
+  allocationScopeSchema,
+  type AppDataFile,
+  type BillingPeriod,
+  type OccupancyPeriod,
 } from '@nebenkosten/schema'
 import type {
   CombinedCostStatementContext,
@@ -20,6 +24,15 @@ export class IncompatibleCalculationSnapshotError extends Error {
       'Dieser Berechnungsstand ist zu alt für die PDF-Ausgabe. Öffne unter „Freigabe“ zuerst kontrolliert die Prüfung, berechne das Abrechnungsjahr neu und gib es anschließend erneut für PDF frei.',
     )
     this.name = 'IncompatibleCalculationSnapshotError'
+  }
+}
+
+export class StaleCalculationSnapshotError extends Error {
+  constructor() {
+    super(
+      'Die gespeicherte Berechnung passt nicht zu den aktuellen Daten. Öffne unter „Freigabe“ kontrolliert die Prüfung, berechne das Abrechnungsjahr neu und gib es anschließend erneut für PDF frei.',
+    )
+    this.name = 'StaleCalculationSnapshotError'
   }
 }
 
@@ -36,6 +49,51 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string'
+}
+
+const DISTRIBUTIONS: ReadonlySet<unknown> = new Set([
+  'key',
+  'heating_pool',
+  'direct',
+  'not_allocable',
+])
+const DENOMINATOR_UNITS: ReadonlySet<unknown> = new Set([
+  'm²',
+  'Einheiten',
+  'kWh',
+  'WE',
+  'm³',
+])
+
+/**
+ * Kostenpositionen landen als Tabellenzellen im PDF. Ein Snapshot aus einem
+ * importierten Backup ist unbekannte Eingabe (`resultSnapshot` ist im Schema
+ * `z.unknown()`), daher wird jedes verwendete Feld auf seinen Typ geprüft.
+ */
+function isCompatibleOperatingPosition(position: unknown): boolean {
+  return (
+    isRecord(position) &&
+    typeof position.costCategoryId === 'string' &&
+    typeof position.label === 'string' &&
+    isNullableString(position.betrkvCategory) &&
+    isNullableString(position.allocationKey) &&
+    (position.scope === null ||
+      allocationScopeSchema.safeParse(position.scope).success) &&
+    isFiniteNumber(position.grossCents) &&
+    isFiniteNumber(position.nonAllocableCents) &&
+    isFiniteNumber(position.allocableCents) &&
+    isFiniteNumber(position.operatingElectricityDeductedCents) &&
+    isFiniteNumber(position.distributedCents) &&
+    isFiniteNumber(position.vacancyCents) &&
+    DISTRIBUTIONS.has(position.distribution) &&
+    (position.denominator === null || isFiniteNumber(position.denominator)) &&
+    (position.denominatorUnit === null ||
+      DENOMINATOR_UNITS.has(position.denominatorUnit))
+  )
+}
+
 function isCompatibleCalculationOutput(
   value: unknown,
 ): value is CalculationOutput {
@@ -48,7 +106,10 @@ function isCompatibleCalculationOutput(
     !Array.isArray(value.tenants) ||
     !Array.isArray(value.warnings) ||
     (value.meteringTrace !== undefined &&
-      !compatibleMeteringTrace(value.meteringTrace))
+      !compatibleMeteringTrace(value.meteringTrace)) ||
+    (value.operatingPositions !== undefined &&
+      (!Array.isArray(value.operatingPositions) ||
+        !value.operatingPositions.every(isCompatibleOperatingPosition)))
   )
     return false
 
@@ -118,6 +179,23 @@ export function latestCalculationSnapshot(
     calculationRunId: latestRun.id,
     output: result.resultSnapshot,
   }
+}
+
+/**
+ * Berechnungsstand für die PDF-Ausgabe: wie `latestCalculationSnapshot`,
+ * zusätzlich muss der Lauf zu den aktuellen Eingaben passen (PR-48). Läufe
+ * ohne Hash (vor PR-48) bleiben exportierbar; die Freigabe verlangt ab jetzt
+ * einen gebundenen Lauf, und der Import setzt ungebundene PDF-Freigaben
+ * zurück.
+ */
+export function pdfCalculationSnapshot(
+  data: AppDataFile,
+  billingPeriodId: string,
+): CalculationSnapshot | undefined {
+  const snapshot = latestCalculationSnapshot(data, billingPeriodId)
+  if (snapshot && calculationBinding(data, billingPeriodId) === 'stale')
+    throw new StaleCalculationSnapshotError()
+  return snapshot
 }
 
 export function tenantOccupancies(

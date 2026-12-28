@@ -20,6 +20,7 @@ import {
   formatNumber,
   formatPercent,
   formatUnitPrice,
+  pdfText,
 } from './format'
 import {
   amountCell,
@@ -45,9 +46,11 @@ import {
   tenantResult,
   type TenantFacts,
 } from './tenant-statement-data'
+import { PDF_LIGHT_FILL, PDF_MUTED } from './colors'
+import { prepaymentBreakdown } from './prepayment-breakdown'
 
-const LIGHT_FILL = '#eef4fb'
-export const MUTED = '#5a6a78'
+const LIGHT_FILL = PDF_LIGHT_FILL
+export const MUTED = PDF_MUTED
 const PAYMENT_TERM_DAYS = 30
 
 export function summaryTable(context: TenantStatementContext): Content {
@@ -58,15 +61,14 @@ export function summaryTable(context: TenantStatementContext): Content {
     0,
   )
   const label = balanceLabel(tenant.balanceCents)
+  const prepaymentLabel = 'Von Ihnen geleistete Vorauszahlungen'
+  const prepaymentNote = prepaymentBreakdown(context, tenant.prepaymentCents)
   const rows: [string, string][] = [
     ['Ihre Heizkosten', formatEuroCents(heatingTotalCents(tenant))],
     ['Ihr CO2-Kostenanteil', formatEuroCents(costBreakdown.heatingCo2Cents)],
     ['Ihre Betriebskosten', formatEuroCents(operatingCents)],
     ['Ihr Anteil an den Gesamtkosten', formatEuroCents(tenant.shareCents)],
-    [
-      'Von Ihnen geleistete Vorauszahlungen',
-      formatEuroCents(tenant.prepaymentCents),
-    ],
+    [prepaymentLabel, formatEuroCents(tenant.prepaymentCents)],
     [label, formatEuroCents(Math.abs(tenant.balanceCents))],
   ]
   return {
@@ -77,19 +79,24 @@ export function summaryTable(context: TenantStatementContext): Content {
           left === 'Ihr Anteil an den Gesamtkosten' || left === label
         const balanceRow = left === label
         return [
-          {
-            text: left,
-            bold: emphasized,
-            fillColor: balanceRow ? LIGHT_FILL : undefined,
-          },
+          left === prepaymentLabel && prepaymentNote
+            ? {
+                stack: [
+                  left,
+                  { text: prepaymentNote, fontSize: 7.5, color: MUTED },
+                ],
+              }
+            : {
+                text: left,
+                bold: emphasized,
+                fillColor: balanceRow ? LIGHT_FILL : undefined,
+              },
           {
             text: right,
             alignment: 'right',
             noWrap: true,
             bold: emphasized,
             fillColor: balanceRow ? LIGHT_FILL : undefined,
-            color:
-              balanceRow && tenant.balanceCents < 0 ? '#1a6a2e' : undefined,
           },
         ]
       }),
@@ -345,7 +352,7 @@ export function costCategoryTable(
     return [
       {
         stack: [
-          position.label,
+          pdfText(position.label),
           {
             text: scopeLabel(context.appData, position.scope, context.property),
             fontSize: 7,

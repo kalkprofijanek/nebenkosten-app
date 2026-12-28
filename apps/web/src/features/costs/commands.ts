@@ -15,6 +15,8 @@ import {
   type MeteringFeeKind,
   costEntryInvoiceSchema,
   meteringFeeKindSchema,
+  heatingCostNatureSchema,
+  type HeatingCostNature,
 } from '@nebenkosten/schema'
 
 export type IdFactory = () => string
@@ -47,6 +49,8 @@ export interface AddCostCategoryInput {
   readonly meteringFee?: boolean | null
   /** Art des Entgelts (ADR-0015); `null` entfernt die Angabe. */
   readonly meteringFeeKind?: MeteringFeeKind | null
+  /** Art der Heizungskosten (ADR-0016); `null` entfernt die Angabe. */
+  readonly heatingCostNature?: HeatingCostNature | null
   /**
    * Verbrauch laut Hauptwasserzähler in m³ (ADR-0013, E-45-3); `null`
    * entfernt die Angabe.
@@ -84,6 +88,7 @@ const CATEGORY_KEYS = [
   'laborSharePercent',
   'meteringFee',
   'meteringFeeKind',
+  'heatingCostNature',
   'mainWaterMeterM3',
 ] as const
 const ENTRY_KEYS = [
@@ -284,6 +289,14 @@ function parseCategoryInput(value: unknown): AddCostCategoryInput {
       'meteringFeeKind',
       optionalChoice(input, 'meteringFeeKind', meteringFeeKindSchema.options),
     ),
+    ...defined(
+      'heatingCostNature',
+      optionalChoice(
+        input,
+        'heatingCostNature',
+        heatingCostNatureSchema.options,
+      ),
+    ),
     ...defined('mainWaterMeterM3', mainWaterMeterM3),
   }
 }
@@ -293,12 +306,14 @@ function withoutClearedMeteringFee<
   T extends {
     meteringFee?: boolean | null
     meteringFeeKind?: MeteringFeeKind | null
+    heatingCostNature?: HeatingCostNature | null
     mainWaterMeterM3?: number | null
   },
 >(value: T): T {
   const copy = { ...value }
   if (copy.meteringFee === null) delete copy.meteringFee
   if (copy.meteringFeeKind === null) delete copy.meteringFeeKind
+  if (copy.heatingCostNature === null) delete copy.heatingCostNature
   if (copy.mainWaterMeterM3 === null) delete copy.mainWaterMeterM3
   return copy
 }
@@ -688,6 +703,7 @@ const CARRY_OVER_KEYS = [
   'laborSharePercent',
   'meteringFee',
   'meteringFeeKind',
+  'heatingCostNature',
 ] as const satisfies readonly (keyof CostCategory)[]
 
 export interface PreviousYearCostCategories {
