@@ -152,7 +152,7 @@ exports[`buildTenantStatement > bewahrt die vollständige PDF-Dokumentdefinition
           [
             {
               "stack": [
-                "Von Ihnen geleistete Vorauszahlungen",
+                "Mit Ihnen vereinbarte Vorauszahlungen",
                 {
                   "color": "#555555",
                   "fontSize": 7.5,
