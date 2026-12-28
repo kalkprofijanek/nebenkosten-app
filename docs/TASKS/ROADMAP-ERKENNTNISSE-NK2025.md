@@ -139,6 +139,44 @@ Rechenvergleich mit Mietfuchs und die Prüfung von
   bei verwertbaren Messwerten gleich. PDF und Berechnung zeigen denselben
   Maßstab.
 
+## Offen – Brennstoffmenge und Kosten in der Einzelabrechnung
+
+Grundlage ist das Urteil des BGH vom 04.11.2026, VIII ZR 80/26 (Rn. 20, 24,
+27): Wird Brennstoff nach Verbrauch abgerechnet, muss die Abrechnung
+mindestens die im Zeitraum verbrauchte Menge und die dafür angesetzten Kosten
+nennen. Nur ein Geldbetrag macht diese Position formell unwirksam; nach
+Ablauf der Abrechnungsfrist ist die Nachforderung dafür ausgeschlossen. Der
+Fall betraf Heizöl in einem Einfamilienhaus, für Mehrfamilienhäuser nennt das
+Gericht denselben Mindestinhalt.
+
+Stand der App: Das Brennstoffkonto in der Einzelabrechnung weist
+Anfangsbestand, Lieferungen, Endbestand und Verbrauch mit Menge und Betrag
+aus. Fehlt die Menge ganz, ist `heating.energy_quantity_missing` aber nur eine
+Warnung. Sie lässt sich bestätigen, und das PDF zeigt dann „Energiekosten laut
+Rechnungen (ohne Mengenangabe)“.
+
+- [ ] **Freigabe ohne Brennstoffmenge sperren.** Für lagerfähige Brennstoffe
+  (Heizöl, Pellets, Flüssiggas) mit angesetzten Kosten, aber ohne
+  verbrauchte Menge oder Einheit einen blockierenden Fehler statt der Warnung
+  ausgeben. Für leitungsgebundene Energie (Strom, Erdgas, Fernwärme) bleibt
+  es bei der Warnung; das Urteil betrifft sie nicht unmittelbar. Reine
+  Nebenkosten einer Lieferung (z. B. Fracht) bleiben ohne Menge zulässig,
+  wenn die Energiequelle insgesamt eine verbrauchte Menge hat.
+  **Tests:** Heizöl mit Kosten ohne Menge sperrt die Freigabe auch bei
+  bestätigten Warnungen. Mit Menge ist sie möglich. Fracht ohne Menge neben
+  einer Lieferung mit Menge sperrt nicht. Strom ohne Menge warnt weiterhin.
+- [ ] **Teilweise fehlende Liefermengen melden.** Eine Lieferung mit Betrag,
+  deren Menge nicht erfasst ist, auch dann melden, wenn sie beschriftet ist
+  oder andere Lieferungen eine Menge haben. Sonst ist der ausgewiesene
+  Verbrauch zu niedrig. Eine bewusst mengenlose Position (`quantity: null`)
+  davon unterscheiden.
+  **Tests:** Zwei Lieferungen, eine ohne erfasste Menge, ergeben einen
+  Hinweis; eine bewusst mengenlose Position ergibt keinen.
+- [ ] **Mindestinhalt im PDF absichern.** Regressionstest der
+  Einzelabrechnung für Heizöl, Pellets und Flüssiggas: verbrauchte Menge mit
+  Einheit und zugehörige Kosten stehen im Dokument des Mieters, nicht nur in
+  der internen Gesamtabrechnung.
+
 ## Arbeitsweise
 
 - Ein Task = ein Branch = ein PR; Tests zuerst; Format, Lint, Typecheck,
