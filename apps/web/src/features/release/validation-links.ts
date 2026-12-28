@@ -93,7 +93,10 @@ export function validationIssueLink(
 
   if (
     issue.code === 'heating.metering_fee_not_identified' ||
-    issue.code === 'heating.billing_service_duplicate'
+    issue.code === 'heating.billing_service_duplicate' ||
+    issue.code === 'heating.plant_rental_not_allocable' ||
+    issue.code === 'heating.heat_supply_contract_basis' ||
+    issue.code === 'heating.rental_keyword_unclassified'
   )
     return {
       href: '#/kosten?tab=categories&kind=heating',
