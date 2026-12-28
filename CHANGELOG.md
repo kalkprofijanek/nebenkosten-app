@@ -4,12 +4,28 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Nicht umlagefähige Anlagenkosten in den Heizkosten (PR-55, ADR-0016)**:
+  Heizungs-Kostenarten lassen sich als „gewöhnliche Betriebskosten“, „Miete,
+  Leasing oder Finanzierung der Heizungsanlage“ oder „Wärmelieferung
+  (Contracting)“ einordnen. Wird die Miete der Heizungsanlage auf Mieter
+  umgelegt, meldet die Prüfung einen Fehler (§ 7 Abs. 2 HeizKV); bei
+  Wärmelieferung ist die vertragliche Grundlage zu bestätigen (§ 7 Abs. 4
+  HeizKV, § 556c BGB). Ohne Einordnung warnt die Prüfung, wenn Bezeichnung,
+  Abrechnungstext oder Beleg auf Miete, Leasing, Contracting, Wärmelieferung
+  oder Finanzierung hindeuten; Entgelte der Verbrauchserfassung wie
+  „Gerätemiete Wärmezähler“ sind ausgenommen. Die Verteilung ändert sich
+  nicht,
 - **Sicherheit: Entwicklungsabhängigkeiten angehoben**: `vite` 8.3.7,
   `cross-spawn` ab 7.1.1 und `parse5` 8.1.1 schließen gemeldete Lücken (hoch
   und kritisch); `pnpm audit --audit-level high` ist wieder grün,
 - **Guthaben wird immer überwiesen**: Die Einzelabrechnung kündigt bei einem
   Guthaben nur noch die Überweisung innerhalb von vier Wochen an, nicht mehr
   die Verrechnung mit der nächsten Miete,
+- **Rechenweg der Vorauszahlungen in der Einzelabrechnung (#127)**: Unter den
+  Vorauszahlungen steht z. B. „12 × 280,00 € = 3.360,00 €“, bei
+  Jahresbeträgen der Tagesanteil. Grundlage ist der vereinbarte Betrag, nicht
+  der Zahlungseingang. Nachgeholt: #127 war nur in den Branch von #125
+  gelangt, nicht in `main`,
 - **Robustere Importe (PR-51)**: Beim Zählerstand- und Monatsstand-Import
   ist das Dezimaltrennzeichen wählbar (Vorgabe Komma); ein Messdienst-Wert
   `12.345` mit Punkt wurde bisher als 12345 gelesen. Die Mieterliste nimmt bei
