@@ -3,6 +3,7 @@ import type {
   BillingPeriod,
   ValidationIssue,
 } from '@nebenkosten/schema'
+import { remoteReadingSince } from '@nebenkosten/core'
 import { issue } from './issues'
 import { legalRule } from './legal-rules'
 
@@ -57,7 +58,15 @@ export function remoteReadingIssues(
     ({ id }) => id === period.propertyId,
   )
   const remoteReading = property?.remoteReading
-  const since = remoteReading?.since ?? null
+  // Je Heizkreis-Gebäude; das Gebäudedatum geht dem Objektdatum vor.
+  const dates = circuits.map(({ buildingId }) =>
+    remoteReadingSince(data, period.propertyId, buildingId),
+  )
+  const known = dates.filter((date): date is string => date !== null).sort()
+  /** Letztes Gebäude umgerüstet; `null`, solange ein Datum fehlt. */
+  const complete = known.length === dates.length ? (known.at(-1) ?? null) : null
+  /** Erstes Gebäude umgerüstet: ab hier ist zu informieren. */
+  const since = known[0] ?? null
   const entity = { type: 'Property', id: period.propertyId }
 
   if (codes.has('remote-reading')) {
@@ -76,7 +85,7 @@ export function remoteReadingIssues(
           },
         ),
       )
-    } else if (since === null || since > required) {
+    } else if (complete === null || complete > required) {
       add(
         issue(
           'warning',
@@ -86,9 +95,11 @@ export function remoteReadingIssues(
           {
             entity,
             detail: `${
-              since === null
-                ? 'Für dieses Objekt ist nicht erfasst, dass die Erfassungsgeräte fernablesbar sind.'
-                : `Die Erfassungsgeräte sind erst ab ${germanDate(since)} fernablesbar.`
+              complete === null
+                ? known.length > 0
+                  ? 'Nicht für alle Gebäude dieses Objekts ist erfasst, dass die Erfassungsgeräte fernablesbar sind.'
+                  : 'Für dieses Objekt ist nicht erfasst, dass die Erfassungsgeräte fernablesbar sind.'
+                : `Die Erfassungsgeräte sind erst ab ${germanDate(complete)} vollständig fernablesbar.`
             } ${rule.summary} (${rule.norm})`,
           },
         ),
@@ -109,11 +120,10 @@ export function remoteReadingIssues(
     const media = circuits.some(({ hasCentralHotWater }) => hasCentralHotWater)
       ? 'Heizung und Warmwasser'
       : 'Heizung'
-    const covered = new Set(
-      (data.billingData.monthlyInformationDispatches ?? [])
-        .filter(({ propertyId }) => propertyId === period.propertyId)
-        .map(({ month }) => month),
-    )
+    const dispatches = (
+      data.billingData.monthlyInformationDispatches ?? []
+    ).filter(({ propertyId }) => propertyId === period.propertyId)
+    const covered = new Set(dispatches.map(({ month }) => month))
     const missing = monthsBetween(from, period.periodEnd).filter(
       (month) => !covered.has(month),
     )
@@ -131,6 +141,27 @@ export function remoteReadingIssues(
               .join(
                 ', ',
               )} ist kein Versand der Monatsinformation protokolliert (Seite „Monatsinformation“). Fehlt die Information, darf der Mieter seinen Anteil an den Heizkosten um 3 % kürzen (§ 12 Abs. 1 Satz 3 HeizkostenV).`,
+          },
+        ),
+      )
+    const months = new Set(monthsBetween(from, period.periodEnd))
+    const withoutChannel = new Set(
+      dispatches
+        .filter(({ month }) => months.has(month))
+        .flatMap(({ entries }) => entries)
+        .filter(({ channel }) => channel === 'none')
+        .map(({ tenancyId }) => tenancyId),
+    ).size
+    if (withoutChannel > 0)
+      add(
+        issue(
+          'warning',
+          'rules.monthly_information_not_requested',
+          'heating',
+          'Monatsinformation nicht an alle Mieter versendet',
+          {
+            entity,
+            detail: `${withoutChannel === 1 ? 'Ein Mietverhältnis hat' : `${withoutChannel} Mietverhältnisse haben`} mangels Zustimmung zum E-Mail-Versand keine Monatsinformation erhalten. Die Pflicht nach § 6a Abs. 1 HeizkostenV hängt nicht von einer Zustimmung ab; diese Mieter dürfen ihren Anteil an den Heizkosten um 3 % kürzen (§ 12 Abs. 1 Satz 3 HeizkostenV).`,
           },
         ),
       )

@@ -1,5 +1,6 @@
 import {
   calculateMonthlyConsumptionInformation,
+  remoteReadableUnitIds,
   type MonthlyConsumptionInformation,
   type MonthlyTenantConsumption,
 } from '@nebenkosten/core'
@@ -10,7 +11,7 @@ import {
 } from '@nebenkosten/pdf'
 import type {
   AppDataFile,
-  MonthlyInformationChannel,
+  MonthlyInformationDispatchChannel,
 } from '@nebenkosten/schema'
 import { useMemo, useState, type FormEvent } from 'react'
 import { tenantDisplayName } from '../prepayments/overview'
@@ -49,7 +50,7 @@ interface DispatchRow {
   readonly tenant: MonthlyTenantConsumption
   readonly name: string
   readonly unitLabel: string
-  readonly channel: MonthlyInformationChannel
+  readonly channel: MonthlyInformationDispatchChannel
   readonly addresses: readonly string[]
   readonly fileName: string
   readonly error: string | null
@@ -77,8 +78,10 @@ function buildRows(
 ): DispatchRow[] {
   const units = new Map(data.masterData.units.map((unit) => [unit.id, unit]))
   const seen = new Set<string>()
-  const tenants = info.tenants.filter(({ tenancyId }) => {
+  const readable = remoteReadableUnitIds(data, info.propertyId, info.to)
+  const tenants = info.tenants.filter(({ tenancyId, unitId }) => {
     if (tenancyId == null || seen.has(tenancyId)) return false
+    if (!readable.has(unitId)) return false
     seen.add(tenancyId)
     return true
   })
@@ -136,13 +139,13 @@ export function MonthlyDispatch({
   const property = data.masterData.properties.find(
     ({ id }) => id === propertyId,
   )
-  const since = property?.remoteReading?.since
   const senderName =
     data.masterData.ownerCompanies.find(
       ({ id }) => id === property?.ownerCompanyId,
     )?.name ?? null
   const remoteReadable =
-    validMonth && since != null && since <= monthBounds(month).to
+    validMonth &&
+    remoteReadableUnitIds(data, propertyId, monthBounds(month).to).size > 0
   const info = useMemo(
     () =>
       remoteReadable
@@ -177,7 +180,8 @@ export function MonthlyDispatch({
         {heading}
         <p role="note">
           Für dieses Objekt ist im gewählten Monat keine Fernablesbarkeit
-          erfasst (Objekt bearbeiten → ‚Erfassungsgeräte fernablesbar seit‘).
+          erfasst (Objekt oder Gebäude bearbeiten → ‚Erfassungsgeräte
+          fernablesbar seit‘).
         </p>
       </section>
     )
@@ -221,7 +225,9 @@ export function MonthlyDispatch({
       downloadBlob(await renderPdfBlob(documentFor(row)), row.fileName)
     })
 
-  const printable = rows.filter(({ error: rowError }) => rowError === null)
+  const printable = rows.filter(
+    ({ channel, error: rowError }) => rowError === null && channel !== 'none',
+  )
   const downloadZip = () =>
     run(async () => {
       const entries = []
@@ -316,7 +322,9 @@ export function MonthlyDispatch({
                       <td>
                         {row.channel === 'email'
                           ? row.addresses.join(', ')
-                          : 'Brief'}
+                          : row.channel === 'letter'
+                            ? 'Brief'
+                            : 'kein Versand (keine Zustimmung)'}
                       </td>
                       <td>
                         {row.error ? (
@@ -343,6 +351,8 @@ export function MonthlyDispatch({
                                         : row.name,
                                     month,
                                     unitLabel: row.unitLabel,
+                                    includesHotWater:
+                                      row.tenant.hotWater !== null,
                                     fileName: row.fileName,
                                     senderName,
                                   })}
@@ -364,6 +374,8 @@ export function MonthlyDispatch({
                           ) : (
                             'nicht im Protokoll'
                           )
+                        ) : row.channel === 'none' ? (
+                          'wird nicht versendet'
                         ) : (
                           <>
                             <label className="checkbox-field">

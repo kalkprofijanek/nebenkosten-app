@@ -58,6 +58,50 @@ describe('Versandweg', () => {
   })
 })
 
+describe('Versand nur auf Wunsch per E-Mail', () => {
+  it('versendet ohne Zustimmung nichts und protokolliert den Grund', () => {
+    const data = withEmailTenant()
+    data.masterData.properties[0]!.monthlyInformationRecipients =
+      'email_on_request'
+    expect(effectiveMonthlyInformationChannel(data, TENANCY_A)).toBe('email')
+    expect(effectiveMonthlyInformationChannel(data, TENANCY_B)).toBe('none')
+    const dispatch = findMonthlyDispatch(
+      recordMonthlyDispatch(data, input),
+      PROPERTY,
+      '2026-03',
+    )!
+    expect(dispatch.entries).toEqual([
+      { tenancyId: TENANCY_A, channel: 'email', status: 'sent' },
+      {
+        tenancyId: TENANCY_B,
+        channel: 'none',
+        status: 'not_sent',
+        note: 'Keine Zustimmung zum E-Mail-Versand',
+      },
+    ])
+    expect(summarizeMonthlyDispatch(dispatch)).toEqual({
+      email: 1,
+      letter: 0,
+      notSent: 1,
+    })
+  })
+})
+
+describe('Einbau je Gebäude', () => {
+  it('nimmt nur Mieter umgerüsteter Gebäude in den Versand auf', () => {
+    const data = withEmailTenant()
+    data.masterData.buildings[0]!.remoteReadingSince = '2026-03-01'
+    data.masterData.buildings[1]!.remoteReadingSince = '2026-04-01'
+    const ids = (month: string) =>
+      monthlyDispatchRecipients(data, PROPERTY, month).map(
+        ({ tenancyId }) => tenancyId,
+      )
+    expect(ids('2026-02')).toEqual([])
+    expect(ids('2026-03')).toEqual([TENANCY_A])
+    expect(ids('2026-04')).toEqual([TENANCY_A, TENANCY_B])
+  })
+})
+
 describe('recordMonthlyDispatch', () => {
   it('protokolliert alle Mieter des Monats mit ihrem Versandweg', () => {
     const data = withEmailTenant()

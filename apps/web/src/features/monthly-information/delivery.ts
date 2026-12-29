@@ -7,6 +7,7 @@ import type {
   AppDataFile,
   MonthlyInformationChannel,
   MonthlyInformationDelivery,
+  MonthlyInformationDispatchChannel,
 } from '@nebenkosten/schema'
 
 /** E-Mail-Adressen der Personen eines Mietverhältnisses (ohne Dubletten). */
@@ -28,18 +29,27 @@ export function tenancyEmailAddresses(
 
 /**
  * Tatsächlicher Versandweg: E-Mail nur mit Zustimmungsdatum und mindestens
- * einer E-Mail-Adresse, sonst Brief.
+ * einer E-Mail-Adresse, sonst Brief. Informiert das Objekt nur auf Wunsch
+ * (`email_on_request`), tritt „kein Versand“ an die Stelle des Briefs.
  */
 export function effectiveMonthlyInformationChannel(
   data: AppDataFile,
   tenancyId: string | null | undefined,
-): MonthlyInformationChannel {
+): MonthlyInformationDispatchChannel {
   const tenancy = data.masterData.tenancies.find(({ id }) => id === tenancyId)
   const delivery = tenancy?.monthlyInformationDelivery
-  return delivery?.channel === 'email' &&
+  if (
+    delivery?.channel === 'email' &&
     delivery.emailConsentDate &&
     tenancyEmailAddresses(data, tenancyId).length > 0
-    ? 'email'
+  )
+    return 'email'
+  const propertyId = data.masterData.units.find(
+    ({ id }) => id === tenancy?.unitId,
+  )?.propertyId
+  return data.masterData.properties.find(({ id }) => id === propertyId)
+    ?.monthlyInformationRecipients === 'email_on_request'
+    ? 'none'
     : 'letter'
 }
 
@@ -72,6 +82,9 @@ export interface DeliveryDraft {
   readonly channel: MonthlyInformationChannel
   readonly emailConsentDate: string
 }
+
+/** Protokollvermerk für Mieter ohne vereinbarten Versandweg. */
+export const NO_CONSENT_NOTE = 'Keine Zustimmung zum E-Mail-Versand'
 
 export const EMAIL_CONSENT_REQUIRED =
   'Für den E-Mail-Versand ist das Datum der Zustimmung anzugeben.'

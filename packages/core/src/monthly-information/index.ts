@@ -9,3 +9,4 @@ export {
   calculateMonthlyConsumptionInformation,
   hotWaterKwhFromVolume,
 } from './calculate'
+export * from './remote-reading'

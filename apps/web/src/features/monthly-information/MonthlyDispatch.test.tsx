@@ -32,7 +32,7 @@ afterEach(() => {
 
 const ERIKA_EMAIL = ['erika', 'example.invalid'].join('@')
 const NO_REMOTE_READING =
-  'Für dieses Objekt ist im gewählten Monat keine Fernablesbarkeit erfasst (Objekt bearbeiten → ‚Erfassungsgeräte fernablesbar seit‘).'
+  'Für dieses Objekt ist im gewählten Monat keine Fernablesbarkeit erfasst (Objekt oder Gebäude bearbeiten → ‚Erfassungsgeräte fernablesbar seit‘).'
 
 /** Erika (EG links): E-Mail mit Zustimmung und Versandanschrift; Max ohne Anschrift. */
 function dispatchFixture(since: string | null = '2026-01-01'): AppDataFile {
@@ -72,6 +72,22 @@ function renderRoute(initial: AppDataFile = dispatchFixture()) {
 }
 
 const versand = () => screen.getByRole('region', { name: 'Versand März 2026' })
+
+describe('Versand nur an Mieter mit Zustimmung', () => {
+  it('zeigt Mieter ohne Zustimmung als „kein Versand“ ohne Entwurf', () => {
+    const data = dispatchFixture()
+    data.masterData.properties[0]!.monthlyInformationRecipients =
+      'email_on_request'
+    renderRoute(data)
+    const row = within(versand())
+      .getByRole('rowheader', { name: /Max Muster/ })
+      .closest('tr')!
+    expect(row).toHaveTextContent('kein Versand (keine Zustimmung)')
+    expect(row).toHaveTextContent('wird nicht versendet')
+    expect(within(row).queryByRole('checkbox')).toBeNull()
+    expect(within(row).queryByRole('link')).toBeNull()
+  })
+})
 
 describe('Versand der Monatsinformation', () => {
   it('bietet den Versand nur bei erfasster Fernablesbarkeit an', () => {

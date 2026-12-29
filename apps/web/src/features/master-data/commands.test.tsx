@@ -439,6 +439,38 @@ describe('property structure maintenance', () => {
     ).toThrow(MasterDataCommandError)
   })
 
+  it('speichert Fernablesbarkeit je Gebäude und die Empfängerwahl (ADR-0014)', () => {
+    const recipients = updateProperty(
+      fileWithPropertyStructure(),
+      IDS.property,
+      { monthlyInformationRecipients: 'email_on_request' },
+    )
+    expect(
+      recipients.masterData.properties[0]?.monthlyInformationRecipients,
+    ).toBe('email_on_request')
+    expect(
+      updateProperty(recipients, IDS.property, {
+        monthlyInformationRecipients: 'all',
+      }).masterData.properties[0],
+    ).not.toHaveProperty('monthlyInformationRecipients')
+
+    const dated = updateBuilding(recipients, IDS.building, {
+      name: 'Haus Eins',
+      remoteReadingSince: '2027-02-01',
+    })
+    expect(dated.masterData.buildings[0]?.remoteReadingSince).toBe('2027-02-01')
+    expect(
+      updateBuilding(dated, IDS.building, { name: 'Haus Eins' }).masterData
+        .buildings[0]?.remoteReadingSince,
+    ).toBeUndefined()
+    expect(() =>
+      updateBuilding(dated, IDS.building, {
+        name: 'Haus Eins',
+        remoteReadingSince: '01.02.2027',
+      }),
+    ).toThrow(MasterDataCommandError)
+  })
+
   it('fügt weitere Gebäude und Einheiten mit geprüften Referenzen hinzu', () => {
     const source = fileWithPropertyStructure()
     const buildingId = '10000000-0000-4000-8000-000000000006'

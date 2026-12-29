@@ -155,6 +155,10 @@ export function PropertyRoute({
             form,
             'remoteReadingExemptionReason',
           ),
+          monthlyInformationRecipients: formOptionalText(
+            form,
+            'monthlyInformationRecipients',
+          ),
         }),
       )
     )
@@ -193,6 +197,7 @@ export function PropertyRoute({
             .split(',')
             .map((value) => value.trim())
             .filter(Boolean),
+          remoteReadingSince: formOptionalText(form, 'remoteReadingSince'),
         }),
       )
     )
@@ -468,6 +473,32 @@ export function PropertyRoute({
                   Datum, ab dem alle Wärme- und Warmwasserzähler bzw.
                   Heizkostenverteiler per Funk ablesbar sind (§ 5 HeizKV). Ab
                   diesem Datum sind monatliche Verbrauchsinformationen nötig.
+                  Bei Einbau in Etappen das Datum je Gebäude eintragen.
+                </p>
+                <label>
+                  <span>Monatsinformation erhalten</span>
+                  <select
+                    name="monthlyInformationRecipients"
+                    defaultValue={
+                      property.monthlyInformationRecipients ?? 'all'
+                    }
+                    aria-describedby="property-monthly-recipients-hint"
+                  >
+                    <option value="all">
+                      alle Mieter (ohne E-Mail-Zustimmung per Brief)
+                    </option>
+                    <option value="email_on_request">
+                      nur Mieter mit E-Mail-Zustimmung
+                    </option>
+                  </select>
+                </label>
+                <p
+                  id="property-monthly-recipients-hint"
+                  className="form-section__hint"
+                >
+                  Die Informationspflicht (§ 6a HeizKV) hängt nicht von einer
+                  Zustimmung ab. Wer keine Information erhält, darf seine
+                  Heizkosten um 3 % kürzen (§ 12 Abs. 1 HeizKV).
                 </p>
                 <label>
                   <span>Ausnahme von der Fernablesbarkeit (Begründung)</span>
@@ -624,6 +655,14 @@ export function PropertyRoute({
                                     defaultValue={building.mandateRefPrefixes.join(
                                       ', ',
                                     )}
+                                  />
+                                  <WorkflowField
+                                    label="Gebäude fernablesbar seit"
+                                    name="remoteReadingSince"
+                                    type="date"
+                                    defaultValue={
+                                      building.remoteReadingSince ?? ''
+                                    }
                                   />
                                   <button type="submit">
                                     Gebäude speichern

@@ -264,6 +264,76 @@ describe('Versandprotokoll der Monatsinformation (E-46-2)', () => {
   })
 })
 
+describe('Fernablesbarkeit je Gebäude (E-46-1)', () => {
+  function twoBuildings(first?: string, second?: string) {
+    const data = periodData(2027)
+    data.masterData.buildings = [first, second].map((since, index) => ({
+      id: `building-${index + 1}`,
+      propertyId: 'property-1',
+      name: `Haus ${index + 1}`,
+      mandateRefPrefixes: [],
+      ...(since ? { remoteReadingSince: since } : {}),
+    }))
+    for (const index of [1, 2])
+      data.billingData.heatingCircuits.push({
+        id: `circuit-${index}`,
+        billingPeriodId: 'period-1',
+        heatingSystemId: 'system-1',
+        buildingId: `building-${index}`,
+        hasCentralHotWater: false,
+      })
+    return data
+  }
+  const find = (data: AppDataFile, code: string) =>
+    issuesWithPrefix(data).find((entry) => entry.code === code)
+
+  it('wartet mit der Nachrüstung auf das letzte Gebäude', () => {
+    const done = twoBuildings('2026-11-01', '2026-12-01')
+    expect(find(done, 'rules.remote_reading_missing')).toBeUndefined()
+    const late = twoBuildings('2026-11-01', '2027-04-01')
+    expect(find(late, 'rules.remote_reading_missing')!.detail).toContain(
+      '01.04.2027',
+    )
+    const open = twoBuildings('2026-11-01')
+    expect(find(open, 'rules.remote_reading_missing')!.detail).toContain(
+      'Nicht für alle Gebäude',
+    )
+  })
+
+  it('verlangt die Monatsinformation ab dem ersten Gebäude', () => {
+    const detail = find(
+      twoBuildings('2027-02-01', '2027-04-01'),
+      'rules.monthly_information_missing',
+    )!.detail
+    expect(detail).toContain('02/2027')
+    expect(detail).not.toContain('01/2027')
+  })
+
+  it('warnt, wenn Mieter mangels Zustimmung nichts erhalten', () => {
+    const data = twoBuildings('2027-02-01', '2027-02-01')
+    const code = 'rules.monthly_information_not_requested'
+    const entry = (tenancyId: string, channel: 'email' | 'none') => ({
+      tenancyId,
+      channel,
+      status: channel === 'none' ? ('not_sent' as const) : ('sent' as const),
+    })
+    const dispatch = {
+      id: 'dispatch-1',
+      propertyId: 'property-1',
+      month: '2027-02',
+      dispatchedOn: '2027-03-02',
+      entries: [entry('t1', 'email')],
+    }
+    data.billingData.monthlyInformationDispatches = [dispatch]
+    expect(find(data, code)).toBeUndefined()
+    dispatch.entries.push(entry('t2', 'none'))
+    expect(find(data, code)).toMatchObject({ severity: 'warning' })
+    expect(find(data, code)!.detail).toContain('Ein Mietverhältnis hat')
+    dispatch.entries.push(entry('t3', 'none'))
+    expect(find(data, code)!.detail).toContain('2 Mietverhältnisse haben')
+  })
+})
+
 describe('Prüfhinweis-Codes', () => {
   it('entsprechen dem Schema-Muster', async () => {
     const { validationIssueSchema } = await import('@nebenkosten/schema')

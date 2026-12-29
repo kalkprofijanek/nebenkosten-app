@@ -4,17 +4,21 @@
  * des Monats mit ihrem hinterlegten Versandweg; Ausnahmen werden einzeln
  * mit Begründung als „nicht versendet“ vermerkt.
  */
-import { calculateMonthlyConsumptionInformation } from '@nebenkosten/core'
+import {
+  calculateMonthlyConsumptionInformation,
+  hasRemoteReadingDate,
+  remoteReadableUnitIds,
+} from '@nebenkosten/core'
 import {
   appDataFileSchema,
   entityIdSchema,
   type AppDataFile,
-  type MonthlyInformationChannel,
   type MonthlyInformationDispatch,
+  type MonthlyInformationDispatchChannel,
 } from '@nebenkosten/schema'
 import { lockedStatus } from '../release/edit-guard'
 import { MonthlyInformationCommandError } from './commands'
-import { effectiveMonthlyInformationChannel } from './delivery'
+import { NO_CONSENT_NOTE, effectiveMonthlyInformationChannel } from './delivery'
 import { MONTH_PATTERN, monthBounds } from './format'
 
 export interface MonthlyDispatchException {
@@ -33,7 +37,7 @@ export interface RecordMonthlyDispatchInput {
 export interface MonthlyDispatchRecipient {
   readonly tenancyId: string
   readonly unitId: string
-  readonly channel: MonthlyInformationChannel
+  readonly channel: MonthlyInformationDispatchChannel
 }
 
 export interface MonthlyDispatchSummary {
@@ -48,7 +52,8 @@ const fail = (message: string): never => {
 
 /**
  * Mietverhältnisse, die im Monat Mieter einer Einheit des Objekts sind
- * (je Mietverhältnis einmal), mit ihrem tatsächlichen Versandweg.
+ * (je Mietverhältnis einmal), mit ihrem tatsächlichen Versandweg. Ist die
+ * Fernablesbarkeit erfasst, zählen nur bereits umgerüstete Gebäude.
  */
 export function monthlyDispatchRecipients(
   data: AppDataFile,
@@ -59,10 +64,14 @@ export function monthlyDispatchRecipients(
     propertyId,
     month,
   })
+  const readable = hasRemoteReadingDate(data, propertyId)
+    ? remoteReadableUnitIds(data, propertyId, info.to)
+    : null
   const seen = new Set<string>()
   const recipients: MonthlyDispatchRecipient[] = []
   for (const { tenancyId, unitId } of info.tenants) {
     if (tenancyId == null || seen.has(tenancyId)) continue
+    if (readable && !readable.has(unitId)) continue
     seen.add(tenancyId)
     recipients.push({
       tenancyId,
@@ -194,7 +203,9 @@ export function recordMonthlyDispatch(
     month,
     dispatchedOn: input.dispatchedOn,
     entries: recipients.map(({ tenancyId, channel }) => {
-      const note = notes.get(tenancyId)
+      const note =
+        notes.get(tenancyId) ??
+        (channel === 'none' ? NO_CONSENT_NOTE : undefined)
       return note === undefined
         ? { tenancyId, channel, status: 'sent' as const }
         : { tenancyId, channel, status: 'not_sent' as const, note }

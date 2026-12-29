@@ -120,6 +120,7 @@ Datenänderung).
 | `address`          | Address       | opt   | `strasse`, `plz_ort`                          |
 | `bankAccount`      | BankAccount   | opt   | `iban`, `kontoinhaber`                        |
 | `remoteReading`    | RemoteReading | opt   | – (neu, ADR-0014: `since`, `exemptionReason`) |
+| `monthlyInformationRecipients` | enum | opt | – (neu, ADR-0014: `all`, `email_on_request`) |
 | `legacySourceInfo` | Record        | opt   | `excel_quelle` (verbatim)                     |
 
 ### 3.4 Building / Gebäudeblock (`buildingSchema`)
@@ -134,6 +135,7 @@ Legacy: `Block` (`B1`…`B9`), jahresunabhängige Heizkreis-Blöcke.
 | `shortName`               | string   | opt   | `kuerzel`                                                |
 | `defaultEnergySourceType` | string   | opt   | `energietraeger`                                         |
 | `mandateRefPrefixes`      | string[] | P     | `prefix`                                                 |
+| `remoteReadingSince` | IsoDate | opt | – (neu, ADR-0014: Fernablesbarkeit je Gebäude) |
 
 ### 3.5 Unit / Nutzungseinheit (`unitSchema`)
 

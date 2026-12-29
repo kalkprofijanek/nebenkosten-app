@@ -102,6 +102,26 @@ emailConsentDate }`; E-Mail nur mit Datum der Zustimmung, ohne Angabe
    - Mehrere Mieter einer Wohnung im Monat: Name im PDF-Dateinamen.
    - E-Mail-Entwurf je Mieter mit Grußzeile der Eigentümergesellschaft.
 
+10. **Schritt 4 – Einbau in Etappen und Versand nur auf Wunsch (29.12.2026,
+    additiv, Schema v5, keine Migration):**
+    - `Building.remoteReadingSince` geht `Property.remoteReading.since` vor.
+      Versandliste und Protokoll eines Monats enthalten nur Mieter bereits
+      umgerüsteter Gebäude. `rules.remote_reading_missing` wartet auf das
+      letzte Gebäude, `rules.monthly_information_missing` beginnt mit dem
+      ersten.
+    - `Property.monthlyInformationRecipients`: `all` (Standard, bisheriges
+      Verhalten) oder `email_on_request` (nur Mieter mit dokumentierter
+      E-Mail-Zustimmung, kein Brief). Die übrigen stehen im Protokoll mit
+      Weg `none`, Status `not_sent` und Begründung.
+    - Neue Warnung `rules.monthly_information_not_requested`: Die Pflicht
+      nach § 6a Abs. 1 HeizKV hängt nicht von einer Zustimmung ab; nicht
+      informierte Mieter dürfen nach § 12 Abs. 1 HeizKV um 3 % kürzen. Der
+      Vermieter wählt dieses Verfahren bewusst.
+    - Der E-Mail-Text nennt Warmwasser nur, wenn der Mieter Warmwasserwerte
+      erhält.
+    - Dateien mit den neuen Feldern lassen sich mit älteren App-Versionen
+      nicht öffnen.
+
 ## Begründung der Einstufung
 
 - Warnung statt Fehler bei fehlender Fernablesbarkeit: Die Abrechnung bleibt
@@ -113,9 +133,9 @@ emailConsentDate }`; E-Mail nur mit Datum der Zustimmung, ohne Angabe
 
 ## Offene Entscheidungen
 
-- **E-46-1:** Teilweise Fernablesbarkeit (Tausch über mehrere Wochen) wird
-  nicht abgebildet; `since` ist das Datum, ab dem **alle** Geräte umgerüstet
-  sind.
+- **E-46-1 (entschieden 29.12.2026):** Einbau in Etappen über
+  `Building.remoteReadingSince`. Innerhalb eines Gebäudes gilt weiter das
+  Datum, ab dem **alle** Geräte umgerüstet sind.
 - **E-46-3 (entschieden 21.10.2026):** Durchschnittsnutzer = Mitte der
   Heizspiegel-Klasse „mittel“
   ((Grenze niedrig + Grenze mittel) ÷ 2, kWh/m²·a), monatlich nach
