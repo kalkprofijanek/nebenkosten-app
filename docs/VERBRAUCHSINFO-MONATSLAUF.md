@@ -36,7 +36,9 @@ eigenen Rechner; Mieterdaten gehören nicht ins Repository.
 pnpm verbrauchsinfo sicherung.json --monat 2027-02 --zaehler staende.csv --out lauf-2027-02
 ```
 
-Die Werte stehen als Tabelle direkt in der E-Mail. PDFs entstehen nur für
+Die Werte stehen direkt in der E-Mail: zuerst das Ergebnis in einem Satz,
+dann Vergleiche mit Abweichung in Prozent, ab drei vollen Monaten ein Verlauf
+über bis zu 13 Monate, die Zählerstände und ein Spartipp. PDFs entstehen nur für
 Briefempfänger; mit `--mit-pdf` hängt an jeder E-Mail zusätzlich eines.
 
 Spalten werden an der Überschrift erkannt, sonst mit
@@ -63,6 +65,13 @@ pnpm verbrauchsinfo lauf-2027-02/sicherung_2027-02.json --monat 2027-02 --protok
 ```
 
 `sicherung_2027-02_versendet.json` ist die Datendatei für den nächsten Monat.
+
+## Ein- oder Auszug im Monat
+
+Für einen angebrochenen Monat geht an keinen der Mieter eine Information, weil
+Zählerstände und Verbrauch der Wohnung auch den anderen Mieter betreffen
+würden. Ob die Pflicht für diesen Monat entfällt, ist nicht geklärt. In der
+App lässt sich das PDF weiterhin je Nutzungszeitraum erzeugen.
 
 ## Schutz vor Fehlversand
 

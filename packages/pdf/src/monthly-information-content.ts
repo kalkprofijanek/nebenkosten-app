@@ -18,6 +18,10 @@ import {
   MONTHLY_INFORMATION_LEGAL_BASIS,
   MONTHLY_INFORMATION_NOT_A_BILL,
   MONTHLY_INFORMATION_PARTIAL_PERIOD,
+  MONTHLY_INFORMATION_SHORT_LEGAL_NOTE,
+  MONTHLY_INFORMATION_WEATHER_NOTE,
+  averageUserShortNote,
+  hotWaterShortNote,
   averageUnavailableText,
   averageUserExplanation,
   hotWaterConversionText,
@@ -49,9 +53,13 @@ export interface MonthlyInformationContent {
   /** Nur bei Ein- oder Auszug im Monat. */
   readonly usagePeriod: string | null
   readonly intro: string
+  /** Ergebnis in ein bis zwei Sätzen; ohne Monatswert `null`. */
+  readonly summary: string | null
   readonly consumption: readonly MonthlyInformationTable[]
   readonly meters: MonthlyInformationTable | null
   readonly explanations: readonly string[]
+  /** Kurzfassung der Erläuterungen für die E-Mail. */
+  readonly shortNotes: readonly string[]
   readonly contactSentence: string | null
   readonly assumptions: readonly string[]
 }
@@ -134,6 +142,40 @@ const rowLabels = (months: Months) =>
     ],
   ] as const
 
+/**
+ * Unter dieser Menge sagt ein Prozentwert nichts aus (Sommermonate: aus
+ * 2 kWh werden 6 kWh = „200 % mehr“).
+ */
+const MIN_COMPARISON_KWH = 10
+
+/** „23 % weniger“; `null`, wenn kein sinnvoller Vergleich möglich ist. */
+export function changeText(own: number, reference: number): string | null {
+  if (reference < MIN_COMPARISON_KWH) return null
+  const percent = Math.round(((own - reference) / reference) * 100)
+  if (percent === 0) return 'gleich'
+  return `${formatNumber(Math.abs(percent), 0)} % ${percent > 0 ? 'mehr' : 'weniger'}`
+}
+
+/** Abweichung zu einem Vergleichsmonat; nur zwischen vollen Monaten. */
+function monthChange(
+  current: MonthlyValue,
+  reference: MonthlyValue,
+  currentMonth: CalendarMonth,
+  referenceMonth: CalendarMonth,
+): string {
+  const full = (value: MonthlyValue, month: CalendarMonth) =>
+    value.status === 'collected' &&
+    value.from === month.from &&
+    value.to === month.to
+      ? value.value
+      : null
+  const own = full(current, currentMonth)
+  const other = full(reference, referenceMonth)
+  return own === null || other === null ? '' : (changeText(own, other) ?? '')
+}
+
+const CHANGE_HEAD = 'Sie haben verbraucht'
+
 function heatingTable(
   tenant: MonthlyTenantConsumption,
   months: Months,
@@ -141,12 +183,21 @@ function heatingTable(
   const rows = rowLabels(months).map(([key, label]) => [
     label,
     valueText(tenant.heating[key], months[key], kwh),
+    key === 'current'
+      ? ''
+      : monthChange(
+          tenant.heating.current,
+          tenant.heating[key],
+          months.current,
+          months[key],
+        ),
   ])
   const average = tenant.averageUser
   if (average.status === 'compared' && average.includesHotWater)
     rows.push([
       'Ihr Verbrauch Heizung und Warmwasser (zum Vergleich)',
       average.ownKwh === null ? 'nicht erhoben' : kwh(average.ownKwh),
+      '',
     ])
   rows.push([
     average.status === 'compared' && average.includesHotWater
@@ -155,8 +206,11 @@ function heatingTable(
     average.status === 'compared'
       ? kwh(average.value)
       : averageUnavailableText(average.reason),
+    average.status === 'compared' && average.ownKwh !== null
+      ? (changeText(average.ownKwh, average.value) ?? '')
+      : '',
   ])
-  return { head: ['Heizung', 'Verbrauch'], rows }
+  return { head: ['Heizung', 'Verbrauch', CHANGE_HEAD], rows }
 }
 
 function hotWaterTable(
@@ -167,11 +221,19 @@ function hotWaterTable(
   if (!hotWater) return []
   return [
     {
-      head: ['Warmwasser', 'Menge', 'Energie'],
+      head: ['Warmwasser', 'Menge', 'Energie', CHANGE_HEAD],
       rows: rowLabels(months).map(([key, label]) => [
         label,
         valueText(hotWater[key].m3, months[key], m3),
         valueText(hotWater[key].kwh, months[key], kwh),
+        key === 'current'
+          ? ''
+          : monthChange(
+              hotWater.current.kwh,
+              hotWater[key].kwh,
+              months.current,
+              months[key],
+            ),
       ]),
     },
   ]
@@ -267,6 +329,64 @@ export function findOrThrow<T>(value: T | undefined, message: string): T {
   return value
 }
 
+function summaryText(
+  tenant: MonthlyTenantConsumption,
+  month: CalendarMonth,
+): string | null {
+  const { current } = tenant.heating
+  if (current.status !== 'collected') return null
+  const hotWater = tenant.hotWater?.current.kwh
+  const amounts = [
+    `${kwh(current.value)} für Heizung`,
+    ...(hotWater?.status === 'collected'
+      ? [`${kwh(hotWater.value)} für Warmwasser`]
+      : []),
+  ]
+  const used = `Sie haben im ${month.label} ${amounts.join(' und ')} verbraucht.`
+  const average = tenant.averageUser
+  const change =
+    average.status === 'compared' && average.ownKwh !== null
+      ? changeText(average.ownKwh, average.value)
+      : null
+  if (change === null || average.status !== 'compared') return used
+  const subject =
+    average.includesHotWater || amounts.length === 1
+      ? 'Das ist'
+      : 'Bei der Heizung ist das'
+  return `${used} ${subject} ${change === 'gleich' ? 'so viel wie' : `${change} als`} der Durchschnitt.`
+}
+
+/** Das Nötigste zum Verständnis; die Langfassung steht im PDF. */
+function shortNotes(tenant: MonthlyTenantConsumption): string[] {
+  const average = tenant.averageUser
+  return [
+    MONTHLY_INFORMATION_WEATHER_NOTE,
+    ...(average.status === 'compared'
+      ? [
+          averageUserShortNote({
+            source: average.source,
+            benchmark: plainNumber(average.benchmarkKwhPerSqmYear),
+            area: plainNumber(average.areaSqm),
+            years:
+              average.referenceYearFrom === average.referenceYear
+                ? String(average.referenceYear)
+                : `${average.referenceYearFrom} bis ${average.referenceYear}`,
+            includesHotWater: average.includesHotWater,
+          }),
+        ]
+      : []),
+    ...(tenant.hotWater
+      ? [
+          hotWaterShortNote(
+            plainNumber(tenant.hotWater.temperatureC),
+            tenant.hotWater.temperatureEstimated,
+          ),
+        ]
+      : []),
+    MONTHLY_INFORMATION_SHORT_LEGAL_NOTE,
+  ]
+}
+
 /** Inhalt für einen Mieter; braucht keine Versandanschrift. */
 export function buildMonthlyInformationContent(
   context: Omit<MonthlyInformationStatementContext, 'generatedAt'>,
@@ -298,12 +418,14 @@ export function buildMonthlyInformationContent(
       ? `Ihr Nutzungszeitraum: ${range(tenant.from, tenant.to)}`
       : null,
     intro: `mit dieser Information teilen wir Ihnen Ihren Verbrauch für ${tenant.hotWater ? 'Heizung und Warmwasser' : 'Heizung'} im ${current.label} mit.`,
+    summary: summaryText(tenant, current),
     consumption: [
       heatingTable(tenant, months),
       ...hotWaterTable(tenant, months),
     ],
     meters: meterTable(tenant),
     explanations: explanations(tenant, current),
+    shortNotes: shortNotes(tenant),
     contactSentence: monthlyInformationContactSentence(
       contact?.phone || contact?.mobile,
       contact?.email,

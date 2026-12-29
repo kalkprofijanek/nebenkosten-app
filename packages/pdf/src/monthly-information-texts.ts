@@ -98,3 +98,26 @@ export function hotWaterConversionText(
 ): string {
   return `Warmwasser-Energie nach § 9 Abs. 2 HeizKV: 2,5 × m³ × (Warmwassertemperatur − 10 °C) mit ${temperature} °C.${estimated ? ` Temperatur ${temperature} °C geschätzt.` : ''}`
 }
+
+export const MONTHLY_INFORMATION_WEATHER_NOTE =
+  'Der Unterschied zum Vormonat liegt oft am Wetter. Aussagekräftiger ist der gleiche Monat im Vorjahr.'
+
+export const MONTHLY_INFORMATION_SHORT_LEGAL_NOTE =
+  'Diese Information nach § 6a Heizkostenverordnung ist keine Abrechnung. Maßgeblich bleibt die Jahresabrechnung.'
+
+export function averageUserShortNote(options: {
+  source: string
+  benchmark: string
+  area: string
+  years: string
+  includesHotWater: boolean
+}): string {
+  return `Durchschnitt${options.includesHotWater ? ' für Heizung und Warmwasser' : ''}: ${options.benchmark} kWh je m² und Jahr (${options.source}, ${options.years}) × ${options.area} m² Ihrer Wohnung, nach dem üblichen Heizbedarf auf den Monat verteilt.`
+}
+
+export function hotWaterShortNote(
+  temperature: string,
+  estimated: boolean,
+): string {
+  return `Warmwasser ist aus der Menge in kWh umgerechnet, bei ${estimated ? 'geschätzt ' : ''}${temperature} °C.`
+}

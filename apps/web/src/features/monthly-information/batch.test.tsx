@@ -1,12 +1,22 @@
 import type { AppDataFile } from '@nebenkosten/schema'
 import { describe, expect, it } from 'vitest'
 import {
+  PARTIAL_MONTH_REASON,
   applyReadingsFile,
   buildMonthlyBatch,
   recordBatchDispatch,
 } from './batch'
 import { findMonthlyDispatch } from './dispatch-commands'
-import { HEAT_A, ID, PROPERTY, UNIT_B, monthlyFixture } from './test-fixture'
+import {
+  HEAT_A,
+  ID,
+  PERIOD_2026,
+  PROPERTY,
+  UNIT_B,
+  monthlyFixture,
+  reading,
+} from './test-fixture'
+import { savingTip } from './saving-tips'
 
 const TENANCY_A = ID(12)
 const TENANCY_B = ID(13)
@@ -46,9 +56,16 @@ describe('buildMonthlyBatch', () => {
     const [ready, held] = entries
     expect(ready!.subject).toBe('Verbrauchsinformation März 2026 – EG links')
     expect(ready!.mail.text).toContain('Guten Tag Erika Beispiel,')
-    expect(ready!.mail.text).toContain('Heizung und Warmwasser')
+    expect(ready!.mail.text).toContain('Warmwasser ist aus der Menge')
     expect(ready!.mail.text).toContain('Beispiel Eigentum')
     expect(ready!.mail.text).toContain('Ihr Verbrauch März 2026: 850 kWh')
+    expect(ready!.mail.text).toContain(
+      'Sie haben im März 2026 850 kWh für Heizung und 432 kWh für Warmwasser verbraucht. Bei der Heizung ist das 18 % weniger als der Durchschnitt.',
+    )
+    expect(ready!.mail.text).toMatch(
+      /Februar 2026\): 1\.000 kWh, Sie haben 15 % weniger verbraucht/u,
+    )
+    expect(ready!.mail.text).toContain('Spartipp: Halten Sie Heizkörper frei')
     expect(ready!.mail.text).toContain('Menge 3,46 m³, Energie')
     expect(ready!.mail.html).toMatch(/>850 kWh<\/td>/u)
     expect(ready!.mail.html).toContain('Wärmezähler HZ-1')
@@ -67,6 +84,38 @@ describe('buildMonthlyBatch', () => {
     const entry = build(data).entries[0]!
     expect(entry.status).toBe('no_channel')
     expect(entry.reasons).toEqual(['Keine Zustimmung zum E-Mail-Versand'])
+  })
+
+  it('zeigt den Verlauf ab drei vollen Monaten', () => {
+    const data = fixture()
+    expect(build(data).entries[0]!.mail.text).not.toContain('Verlauf')
+    data.billingData.meterReadings = data.billingData.meterReadings.filter(
+      ({ meterId }) => meterId !== HEAT_A,
+    )
+    data.billingData.meterReadings.push(
+      reading(HEAT_A, '2025-12-31', 8000),
+      reading(HEAT_A, '2026-01-31', 9000),
+      reading(HEAT_A, '2026-02-28', 9900),
+      reading(HEAT_A, '2026-03-31', 10400),
+    )
+    const { text, html } = build(data).entries[0]!.mail
+    expect(text).toMatch(
+      /Verlauf Heizung\r\n- Januar 2026: 1\.000 kWh\r\n- Februar 2026: 900 kWh\r\n- März 2026: 500 kWh/u,
+    )
+    expect(html).toContain('width="260" height="12"')
+    expect(html).toContain('width="130" height="12"')
+    expect(html).not.toContain('Verlauf Warmwasser')
+  })
+
+  it('verschickt bei Ein- oder Auszug im Monat nichts', () => {
+    const data = fixture()
+    data.billingData.occupancyPeriods.find(
+      ({ tenancyId, billingPeriodId }) =>
+        tenancyId === TENANCY_A && billingPeriodId === PERIOD_2026,
+    )!.to = '2026-03-15'
+    const entry = build(data).entries[0]!
+    expect(entry.status).toBe('no_channel')
+    expect(entry.reasons).toContain(PARTIAL_MONTH_REASON)
   })
 
   it('braucht die Anschrift nur für das PDF', () => {
@@ -192,5 +241,15 @@ describe('recordBatchDispatch', () => {
     expect(() =>
       recordBatchDispatch(fixture(), { ...input, sentTenancyIds: [ID(999)] }),
     ).toThrow(/kein E-Mail-Empfänger/u)
+  })
+})
+
+describe('savingTip', () => {
+  it('kennt für jeden Monat einen eigenen Tipp', () => {
+    const tips = Array.from({ length: 12 }, (_, index) =>
+      savingTip(`2027-${String(index + 1).padStart(2, '0')}`),
+    )
+    expect(new Set(tips).size).toBe(12)
+    expect(tips).not.toContain(undefined)
   })
 })

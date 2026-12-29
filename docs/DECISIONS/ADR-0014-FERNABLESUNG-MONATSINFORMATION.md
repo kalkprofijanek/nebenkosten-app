@@ -142,7 +142,11 @@ emailConsentDate }`; E-Mail nur mit Datum der Zustimmung, ohne Angabe
     `apps/web/src/features/monthly-information/batch.ts`. Es verschickt nichts.
     Die Werte stehen direkt in der E-Mail; ein PDF gibt es nur für Briefe
     oder mit `--mit-pdf`. Beide Formen nutzen denselben Inhalt
-    (`buildMonthlyInformationContent`).
+    (`buildMonthlyInformationContent`); die E-Mail zeigt ihn gekürzt, mit
+    Ergebnis zuerst, Verlauf und Spartipp (angelehnt an UBA, Climate Change
+    69/2021). Kosten und CO₂ bleiben weg: monatlich nicht vorgeschrieben.
+    **Offene Entscheidung:** Bei Ein- oder Auszug im Monat verschickt der Lauf
+    aus Datenschutzgründen nichts; ob § 6a HeizKV das zulässt, ist ungeklärt.
     `scripts/verbrauchsinfo-outlook.ps1` legt daraus im lokalen Outlook
     Entwürfe an und sendet nur mit `-Senden`. Die App bleibt ohne
     Netzwerkzugriff (`connect-src 'none'`). Anleitung:

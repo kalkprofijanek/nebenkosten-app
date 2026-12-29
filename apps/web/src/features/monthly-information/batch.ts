@@ -28,6 +28,11 @@ import {
   importMonthlyMeterReadings,
 } from './commands'
 import {
+  consumptionHistory,
+  coversWholeMonth,
+  historyKey,
+} from './consumption-history'
+import {
   monthlyDispatchRecipients,
   recordMonthlyDispatch,
 } from './dispatch-commands'
@@ -131,6 +136,9 @@ export interface MonthlyBatch {
 /** Ab diesem Vielfachen des Vormonats wird der Verbrauch als auffällig gemeldet. */
 export const CONSUMPTION_JUMP_FACTOR = 3
 
+export const PARTIAL_MONTH_REASON =
+  'Ein- oder Auszug im Monat: keine Information für diesen Monat (Datenschutz)'
+
 function valueProblem(label: string, value: MonthlyValue): string[] {
   return value.status === 'collected'
     ? []
@@ -175,6 +183,7 @@ export function buildMonthlyBatch(
   const senderName = data.masterData.ownerCompanies.find(
     ({ id }) => id === property?.ownerCompanyId,
   )?.name
+  const history = consumptionHistory(data, information)
   const entries = buildDispatchRows(data, information, input.generatedAt).map(
     (row): MonthlyBatchEntry => {
       const { tenant, channel } = row
@@ -188,8 +197,10 @@ export function buildMonthlyBatch(
           ? valueProblem('Warmwasser', tenant.hotWater.current.m3)
           : []),
       ]
+      // Die Monatswerte der Wohnung enthielten auch den Verbrauch anderer.
+      const partialMonth = !coversWholeMonth(tenant, information)
       const status: MonthlyBatchStatus =
-        channel === 'none'
+        channel === 'none' || partialMonth
           ? 'no_channel'
           : problems.length > 0
             ? 'on_hold'
@@ -199,7 +210,13 @@ export function buildMonthlyBatch(
         status,
         reasons:
           status === 'no_channel'
-            ? ['Keine Zustimmung zum E-Mail-Versand', ...problems]
+            ? [
+                ...(channel === 'none'
+                  ? ['Keine Zustimmung zum E-Mail-Versand']
+                  : []),
+                ...(partialMonth ? [PARTIAL_MONTH_REASON] : []),
+                ...problems,
+              ]
             : problems,
         hints: consumptionHints(row),
         subject: monthlyInformationMailSubject(input.month, row.unitLabel),
@@ -210,6 +227,8 @@ export function buildMonthlyBatch(
             tenant,
           }),
           {
+            month: input.month,
+            history: history.get(historyKey(row.tenancyId, tenant.unitId)),
             salutationName: row.name === 'Name nicht erfasst' ? null : row.name,
             senderName,
           },
