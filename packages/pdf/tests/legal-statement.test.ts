@@ -68,7 +68,9 @@ describe('Einzelabrechnung – formelle Vollständigkeit', () => {
       `${context.calculation.periodDays} von ${context.calculation.periodDays} Tagen`,
     )
     expect(serialized).toContain('Ihre Wohnfläche')
-    expect(serialized).toContain('Von Ihnen geleistete Vorauszahlungen')
+    // Angesetzt ist das Soll; das PDF darf keine Zahlung bestätigen.
+    expect(serialized).toContain('Mit Ihnen vereinbarte Vorauszahlungen')
+    expect(serialized).not.toContain('geleistete Vorauszahlungen')
     expect(serialized).toContain('nach Wohnfläche')
   })
 

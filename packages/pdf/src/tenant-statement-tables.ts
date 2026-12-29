@@ -61,7 +61,8 @@ export function summaryTable(context: TenantStatementContext): Content {
     0,
   )
   const label = balanceLabel(tenant.balanceCents)
-  const prepaymentLabel = 'Von Ihnen geleistete Vorauszahlungen'
+  // Angesetzt ist der vereinbarte Betrag (Soll), nicht der Zahlungseingang.
+  const prepaymentLabel = 'Mit Ihnen vereinbarte Vorauszahlungen'
   const prepaymentNote = prepaymentBreakdown(context, tenant.prepaymentCents)
   const rows: [string, string][] = [
     ['Ihre Heizkosten', formatEuroCents(heatingTotalCents(tenant))],
