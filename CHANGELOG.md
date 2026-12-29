@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Monatslauf der Verbrauchsinformation (PR-70, ADR-0014)**:
+  `pnpm verbrauchsinfo` erstellt aus App-Sicherung und Zählerdatei PDFs,
+  Prüfbericht und Versandliste und protokolliert den Versand. Ein
+  PowerShell-Skript legt je Mieter einen Outlook-Entwurf an oder sendet mit
+  ausdrücklichem Schalter, mit Schutz vor Doppelversand und Testempfänger.
+  Gleich bezeichnete Wohnungen verschiedener Gebäude erhalten eindeutige
+  Dateinamen,
 - **Monatsinformation: Zählertausch, eigener Durchschnitt, Zählerstände
   (PR-70, ADR-0014)**: Ein Zählertausch im Monat wird über „Gültig von/bis“
   der beiden Zähler richtig aufgeteilt; Lücken ergeben „nicht erhoben“ statt

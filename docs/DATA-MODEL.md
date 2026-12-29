@@ -339,6 +339,7 @@ Neu (v3 implizit: ein Objekt = eine Anlage): `id`, `propertyId`,
 | `hasCentralHotWater`                 | boolean                                                                       | P     | `hat_warmwasser`                                                     |
 | `hotWaterSharePercent`               | Percent                                                                       | opt   | `ww_anteil_proz` (18–70, § 9 HeizKV; Bereichsprüfung in Validatoren) |
 | `consumptionBenchmark`               | ConsumptionBenchmark                                                          | opt   | — (neu, additiv in Schema v5; ADR-0004)                              |
+| `averageUserBenchmark`               | AverageUserBenchmark (Quelle, Kategorie, Bezugsjahre, kWh/m² und Jahr)        | opt   | — (neu, additiv in Schema v5; ADR-0014, Schritt 5)                   |
 
 `ConsumptionBenchmark` (`consumptionBenchmarkSchema`, strikt): Vergleichswerte
 für den normierten Durchschnittsnutzer (§ 6a Abs. 3 Nr. 4 HeizKV), z. B. aus
