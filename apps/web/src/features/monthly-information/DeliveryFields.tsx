@@ -68,7 +68,7 @@ export function DeliveryFields({
       {draft.channel === 'email' && !hasEmailAddress ? (
         <p role="status">
           Keine Person dieses Mietverhältnisses hat eine E-Mail-Adresse. Ohne
-          Adresse wird die Monatsinformation per Brief versandt.
+          Adresse ist kein E-Mail-Versand möglich.
         </p>
       ) : null}
     </fieldset>

@@ -28,6 +28,16 @@ export type MonthlyInformationDelivery = z.infer<
   typeof monthlyInformationDeliverySchema
 >
 
+/** Weg im Versandprotokoll; `none` = kein Versandweg vereinbart. */
+export const monthlyInformationDispatchChannelSchema = z.enum([
+  'email',
+  'letter',
+  'none',
+])
+export type MonthlyInformationDispatchChannel = z.infer<
+  typeof monthlyInformationDispatchChannelSchema
+>
+
 /** Kalendermonat im Format JJJJ-MM. */
 export const yearMonthSchema = z
   .string()
@@ -45,7 +55,7 @@ export const monthlyInformationDispatchSchema = z.strictObject({
   entries: z.array(
     z.strictObject({
       tenancyId: entityIdSchema,
-      channel: monthlyInformationChannelSchema,
+      channel: monthlyInformationDispatchChannelSchema,
       status: z.enum(['sent', 'not_sent']),
       note: z.string().trim().min(1).nullish(),
     }),

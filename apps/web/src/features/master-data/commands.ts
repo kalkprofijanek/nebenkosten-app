@@ -64,6 +64,8 @@ export interface UpdatePropertyInput {
   readonly remoteReadingSince?: string
   /** Begründete Ausnahme nach § 5 Abs. 3 Satz 2 HeizKV. */
   readonly remoteReadingExemptionReason?: string
+  /** Monatsinformation nur auf Wunsch per E-Mail (ADR-0014). */
+  readonly monthlyInformationRecipients?: string
 }
 
 export interface AddBuildingInput {
@@ -77,6 +79,8 @@ export interface UpdateBuildingInput {
   readonly shortName?: string
   readonly defaultEnergySourceType?: string
   readonly mandateRefPrefixes?: readonly string[]
+  /** Fernablesbar seit (ISO-Datum), geht dem Objektdatum vor. */
+  readonly remoteReadingSince?: string
 }
 
 export interface AddUnitInput {
@@ -580,6 +584,10 @@ export function updateProperty(
               address,
               bankAccount,
               remoteReading,
+              monthlyInformationRecipients:
+                input.monthlyInformationRecipients === 'email_on_request'
+                  ? ('email_on_request' as const)
+                  : undefined,
             })
           : property,
       ),
@@ -648,6 +656,17 @@ export function updateBuilding(
   const mandateRefPrefixes = (input.mandateRefPrefixes ?? []).map((prefix) =>
     normalizeRequired(prefix, 'Mandatsreferenz-Präfix'),
   )
+  const remoteReadingSince = normalizeOptional(
+    input.remoteReadingSince,
+    'Fernablesbar seit',
+  )
+  if (
+    remoteReadingSince !== undefined &&
+    !isoDateSchema.safeParse(remoteReadingSince).success
+  )
+    throw new MasterDataCommandError(
+      'Bitte ein gültiges Datum für „Erfassungsgeräte fernablesbar seit“ eingeben.',
+    )
   return assertValidResult(
     {
       ...data,
@@ -661,6 +680,7 @@ export function updateBuilding(
                 ...(shortName === undefined ? {} : { shortName }),
                 defaultEnergySourceType,
                 mandateRefPrefixes,
+                remoteReadingSince,
               }
             : building,
         ),

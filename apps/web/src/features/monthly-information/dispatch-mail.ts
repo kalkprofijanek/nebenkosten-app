@@ -23,6 +23,8 @@ export interface MonthlyInformationMailInput {
   readonly month: string
   readonly unitLabel: string
   readonly fileName: string
+  /** Der Mieter erhält auch Warmwasserwerte (zentrale Bereitung). */
+  readonly includesHotWater: boolean
   /** Absender für die Grußzeile (Eigentümergesellschaft); leer = ohne. */
   readonly senderName?: string | null
 }
@@ -41,7 +43,7 @@ export function monthlyInformationMailBody(
   return [
     input.salutationName ? `Guten Tag ${input.salutationName},` : 'Guten Tag,',
     '',
-    `anbei erhalten Sie die monatliche Verbrauchsinformation für Heizung und Warmwasser (§ 6a HeizKV) für ${label}, Wohnung ${input.unitLabel}.`,
+    `anbei erhalten Sie die monatliche Verbrauchsinformation für ${input.includesHotWater ? 'Heizung und Warmwasser' : 'Heizung'} (§ 6a HeizKV) für ${label}, Wohnung ${input.unitLabel}.`,
     '',
     `Die Werte finden Sie im angehängten PDF „${input.fileName}“.`,
     '',

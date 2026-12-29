@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Monatsinformation bei Einbau in Etappen und nur auf Wunsch (PR-70,
+  ADR-0014)**: „Fernablesbar seit“ lässt sich je Gebäude erfassen; Versandliste
+  und Protokoll enthalten nur bereits umgerüstete Gebäude. Am Objekt ist
+  wählbar, dass nur Mieter mit E-Mail-Zustimmung die Monatsinformation
+  erhalten; die übrigen stehen im Protokoll als nicht versendet, und die
+  Prüfung warnt vor der möglichen Kürzung um 3 % (§ 12 Abs. 1 HeizKV). Der
+  E-Mail-Text nennt Warmwasser nur bei vorhandenen Warmwasserwerten,
 - **Nicht umlagefähige Anlagenkosten in den Heizkosten (PR-55, ADR-0016)**:
   Heizungs-Kostenarten lassen sich als „gewöhnliche Betriebskosten“, „Miete,
   Leasing oder Finanzierung der Heizungsanlage“ oder „Wärmelieferung

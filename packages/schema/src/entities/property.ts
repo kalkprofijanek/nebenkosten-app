@@ -25,6 +25,20 @@ export const remoteReadingSchema = z.strictObject({
 export type RemoteReading = z.infer<typeof remoteReadingSchema>
 
 /**
+ * Empfänger der Monatsinformation (ADR-0014, Schritt 4). `all` (Standard):
+ * alle Mieter, ohne E-Mail-Zustimmung per Brief. `email_on_request`: nur
+ * Mieter mit dokumentierter Zustimmung zum E-Mail-Versand; alle übrigen
+ * werden im Protokoll als nicht versendet geführt.
+ */
+export const monthlyInformationRecipientsSchema = z.enum([
+  'all',
+  'email_on_request',
+])
+export type MonthlyInformationRecipients = z.infer<
+  typeof monthlyInformationRecipientsSchema
+>
+
+/**
  * Property / Liegenschaft (Legacy: `Objekt`, Stammdaten-Anteil).
  * `legacySourceInfo` bewahrt den Legacy-Herkunftsvermerk `excel_quelle`
  * unverändert auf (reine Dokumentation, keine Rechenwirkung).
@@ -38,6 +52,7 @@ export const propertySchema = z.strictObject({
   address: addressSchema.nullish(),
   bankAccount: bankAccountSchema.nullish(),
   remoteReading: remoteReadingSchema.nullish(),
+  monthlyInformationRecipients: monthlyInformationRecipientsSchema.nullish(),
   legacySourceInfo: z.record(z.string(), z.unknown()).nullish(),
 })
 export type Property = z.infer<typeof propertySchema>
@@ -55,6 +70,11 @@ export const buildingSchema = z.strictObject({
   shortName: z.string().nullish(),
   defaultEnergySourceType: z.string().nullish(),
   mandateRefPrefixes: z.array(z.string().min(1)),
+  /**
+   * Erfassungsgeräte dieses Gebäudes fernablesbar seit (additiv, Schema v5,
+   * ADR-0014). Geht dem Datum am Objekt vor; leer = Datum des Objekts.
+   */
+  remoteReadingSince: isoDateSchema.nullish(),
 })
 export type Building = z.infer<typeof buildingSchema>
 
