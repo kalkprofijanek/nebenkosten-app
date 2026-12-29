@@ -15,6 +15,12 @@ import { addDays, daysBetween } from './dates'
  */
 export const MONTH_END_READING_TOLERANCE_DAYS = 3
 
+/**
+ * Toleranz der Ein- und Ausbauablesung um den Tauschtag. Ein Tag, weil alter
+ * und neuer Zähler am selben oder am folgenden Tag erfasst werden.
+ */
+export const EXCHANGE_READING_TOLERANCE_DAYS = 1
+
 export type MonthEndReadingSelection =
   | {
       status: 'found'
@@ -42,17 +48,19 @@ function effectiveEndOfDay(reading: MeterReading): string | null {
  * `MONTH_END_READING_TOLERANCE_DAYS`). Bei gleichem Abstand gilt die
  * Ablesung vor dem Monatsende. Mehrere Ablesungen am selben Stichtag mit
  * unterschiedlichem Stand ergeben `conflict` (kein Raten), gleiche Stände
- * werden als Duplikat behandelt.
+ * werden als Duplikat behandelt. `toleranceDays` ist beim Zählertausch enger
+ * als am Monatsende (`EXCHANGE_READING_TOLERANCE_DAYS`).
  */
 export function selectMonthEndReading(
   readings: readonly MeterReading[],
   monthEnd: string,
+  toleranceDays: number = MONTH_END_READING_TOLERANCE_DAYS,
 ): MonthEndReadingSelection {
   const candidates = readings.flatMap((reading) => {
     const effectiveDate = effectiveEndOfDay(reading)
     if (!effectiveDate) return []
     const offset = daysBetween(monthEnd, effectiveDate)
-    return Math.abs(offset) <= MONTH_END_READING_TOLERANCE_DAYS
+    return Math.abs(offset) <= toleranceDays
       ? [{ reading, effectiveDate, offset }]
       : []
   })

@@ -138,6 +138,70 @@ describe('buildMonthlyInformationStatement', () => {
     expect(serialized).toContain('Mitte der Heizspiegel-Klasse')
   })
 
+  it('weist Zählernummern und Zählerstände aus', () => {
+    const serialized = serialize(buildMonthlyContext())
+    expect(serialized).toContain('Zählerstände der Wohnung')
+    expect(serialized).toContain('Wärmezähler WMZ-0001')
+    expect(serialized).toContain('Warmwasserzähler WW-0001')
+    expect(serialized).toMatch(/kWh \(30\.09\.2026\)/u)
+    expect(serialized).toMatch(/kWh \(31\.10\.2026\)/u)
+
+    const context = buildMonthlyContext({ hotWater: false })
+    const heating = { ...context.tenant.heating }
+    const without = (meters: typeof heating.meters) =>
+      serialize({
+        ...context,
+        tenant: { ...context.tenant, heating: { ...heating, meters } },
+      })
+    expect(without([])).not.toContain('Zählerstände der Wohnung')
+    expect(
+      without([
+        {
+          meterId: 'x',
+          meterNumber: null,
+          startReading: null,
+          endReading: null,
+        },
+      ]),
+    ).toContain('Wärmezähler ohne Nummer')
+  })
+
+  it('erläutert den Durchschnitt aus eigenen Messwerten', () => {
+    const context = buildMonthlyContext()
+    const { averageUser } = context.tenant
+    if (averageUser.status !== 'compared') throw new Error('Vergleich fehlt')
+    const measured = (referenceYearFrom: number) =>
+      serialize({
+        ...context,
+        information: {
+          ...context.information,
+          assumptions: [
+            { code: 'E-46-3', detail: 'Annahme Heizspiegel' },
+            { code: 'E-46-6', detail: 'Annahme Messwerte' },
+          ],
+        },
+        tenant: {
+          ...context.tenant,
+          averageUser: {
+            ...averageUser,
+            method: 'measured_average',
+            source: 'Fiktive Abrechnungen',
+            category: '20 Wohnungen',
+            referenceYear: 2025,
+            referenceYearFrom,
+          },
+        },
+      })
+    const text = measured(2024)
+    expect(text).toContain(
+      'gemessener Durchschnitt „Fiktive Abrechnungen“ (20 Wohnungen, Jahre 2024 bis 2025)',
+    )
+    expect(text).not.toContain('Klasse „mittel“')
+    expect(text).toContain('Annahme Messwerte')
+    expect(text).not.toContain('Annahme Heizspiegel')
+    expect(measured(2025)).toContain('(20 Wohnungen, Jahr 2025)')
+  })
+
   it('erläutert den Durchschnittsnutzer mit Quelle und Kategorie', () => {
     const context = buildMonthlyContext()
     const average = context.tenant.averageUser

@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen dieses Projekts werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+- **Monatsinformation: Zählertausch, eigener Durchschnitt, Zählerstände
+  (PR-70, ADR-0014)**: Ein Zählertausch im Monat wird über „Gültig von/bis“
+  der beiden Zähler richtig aufgeteilt; Lücken ergeben „nicht erhoben“ statt
+  eines Teilwerts. Am Heizkreis lässt sich ein Durchschnitt aus eigenen
+  Messwerten hinterlegen, der den Heizspiegel in der Monatsinformation ersetzt.
+  Das PDF nennt Zählernummer, Anfangs- und Endstand,
 - **Monatsinformation bei Einbau in Etappen und nur auf Wunsch (PR-70,
   ADR-0014)**: „Fernablesbar seit“ lässt sich je Gebäude erfassen; Versandliste
   und Protokoll enthalten nur bereits umgerüstete Gebäude. Am Objekt ist

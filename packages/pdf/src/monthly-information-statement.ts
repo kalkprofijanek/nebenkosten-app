@@ -15,6 +15,8 @@ import {
   resolveShippingAddress,
   type MonthlyConsumptionInformation,
   type MonthlyInformationAssumption,
+  type MonthlyMeterTrace,
+  type MonthlyReadingRef,
   type MonthlyTenantConsumption,
   type MonthlyValue,
 } from '@nebenkosten/core'
@@ -28,6 +30,7 @@ import {
   averageUnavailableText,
   averageUserExplanation,
   hotWaterConversionText,
+  measuredAverageExplanation,
   monthlyInformationContactSentence,
   notCollectedText,
 } from './monthly-information-texts'
@@ -206,23 +209,76 @@ function hotWaterTable(
   ]
 }
 
+function readingText(reading: MonthlyReadingRef | null, unit: string): string {
+  return reading
+    ? `${formatNumber(reading.value, unit === 'kWh' ? 0 : 2)} ${unit} (${formatIsoDate(reading.date)})`
+    : 'fehlt'
+}
+
+/** Zählernummern und Stände zum Nachprüfen; bei Tausch beide Zähler. */
+function meterTable(tenant: MonthlyTenantConsumption): Content[] {
+  const rows = (
+    label: string,
+    unit: string,
+    meters: readonly MonthlyMeterTrace[],
+  ): TableCell[][] =>
+    meters.map((meter) => [
+      `${label} ${meter.meterNumber ?? 'ohne Nummer'}`,
+      { text: readingText(meter.startReading, unit), alignment: 'right' },
+      { text: readingText(meter.endReading, unit), alignment: 'right' },
+    ])
+  const body = [
+    ...rows('Wärmezähler', 'kWh', tenant.heating.meters),
+    ...rows('Warmwasserzähler', 'm³', tenant.hotWater?.meters ?? []),
+  ]
+  if (body.length === 0) return []
+  return [
+    {
+      table: {
+        headerRows: 1,
+        widths: ['*', 'auto', 'auto'],
+        body: [
+          [
+            { text: 'Zählerstände der Wohnung', style: 'th' },
+            { text: 'Anfang', style: 'th', alignment: 'right' },
+            { text: 'Ende', style: 'th', alignment: 'right' },
+          ],
+          ...body,
+        ],
+      },
+      fontSize: 8,
+      layout: 'lightHorizontalLines',
+      margin: [0, 0, 0, 10],
+    },
+  ]
+}
+
 function explanations(tenant: MonthlyTenantConsumption, month: CalendarMonth) {
   const lines: string[] = [MONTHLY_INFORMATION_LEGAL_BASIS]
   const average = tenant.averageUser
   if (average.status === 'compared') {
+    const basis = {
+      source: average.source,
+      category: average.category,
+      benchmark: plainNumber(average.benchmarkKwhPerSqmYear),
+      area: plainNumber(average.areaSqm),
+      areaLabel:
+        average.areaBasis === 'heated_area' ? 'beheizte Fläche' : 'Wohnfläche',
+      share: formatPercent(average.degreeDayPermille / 10),
+    }
     lines.push(
-      averageUserExplanation({
-        source: average.source,
-        category: average.category,
-        referenceYear: average.referenceYear,
-        benchmark: plainNumber(average.benchmarkKwhPerSqmYear),
-        area: plainNumber(average.areaSqm),
-        areaLabel:
-          average.areaBasis === 'heated_area'
-            ? 'beheizte Fläche'
-            : 'Wohnfläche',
-        share: formatPercent(average.degreeDayPermille / 10),
-      }),
+      average.method === 'measured_average'
+        ? measuredAverageExplanation({
+            ...basis,
+            years:
+              average.referenceYearFrom === average.referenceYear
+                ? `Jahr ${average.referenceYear}`
+                : `Jahre ${average.referenceYearFrom} bis ${average.referenceYear}`,
+          })
+        : averageUserExplanation({
+            ...basis,
+            referenceYear: average.referenceYear,
+          }),
     )
     if (average.approximation) lines.push(AVERAGE_USER_APPROXIMATION)
   }
@@ -244,11 +300,13 @@ function relevantAssumptions(
   assumptions: readonly MonthlyInformationAssumption[],
   tenant: MonthlyTenantConsumption,
 ): MonthlyInformationAssumption[] {
-  return assumptions.filter(({ code }) =>
-    code === 'E-46-3'
-      ? tenant.averageUser.status === 'compared'
-      : tenant.hotWater !== null,
-  )
+  const average = tenant.averageUser
+  const method = average.status === 'compared' ? average.method : null
+  return assumptions.filter(({ code }) => {
+    if (code === 'E-46-3') return method === 'heizspiegel_medium_midpoint'
+    if (code === 'E-46-6') return method === 'measured_average'
+    return tenant.hotWater !== null
+  })
 }
 
 function findOrThrow<T>(value: T | undefined, message: string): T {
@@ -393,6 +451,7 @@ export function buildMonthlyInformationStatement(
       },
       heatingTable(tenant, months),
       ...hotWaterTable(tenant, months),
+      ...meterTable(tenant),
       { text: 'Erläuterungen', style: 'th', margin: [0, 4, 0, 4] },
       {
         ul: explanations(tenant, months.current),

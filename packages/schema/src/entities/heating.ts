@@ -105,6 +105,28 @@ export const consumptionBenchmarkSchema = z
 export type ConsumptionBenchmark = z.infer<typeof consumptionBenchmarkSchema>
 
 /**
+ * Durchschnittsnutzer der Monatsinformation aus eigenen Messwerten (additiv,
+ * Schema v5, ADR-0014 E-46-6): Durchschnitt der an Wohnungszählern gemessenen
+ * Heizwärme früherer Abrechnungsjahre je m² Wohnfläche und Jahr, ohne
+ * Warmwasser. Geht in der Monatsinformation `consumptionBenchmark` vor.
+ */
+export const averageUserBenchmarkSchema = z
+  .strictObject({
+    /** Herkunft, z. B. „Heizkostenabrechnungen der Wohnanlage“. */
+    source: z.string().trim().min(1),
+    /** Umfang, z. B. „55 Wohnungen“. */
+    category: z.string().trim().min(1),
+    referenceYearFrom: z.int().min(1990).max(2100),
+    referenceYearTo: z.int().min(1990).max(2100),
+    kwhPerSqmYear: z.number().finite().positive(),
+  })
+  .refine((value) => value.referenceYearFrom <= value.referenceYearTo, {
+    message: 'Das erste Bezugsjahr darf nicht nach dem letzten liegen.',
+    path: ['referenceYearTo'],
+  })
+export type AverageUserBenchmark = z.infer<typeof averageUserBenchmarkSchema>
+
+/**
  * Wärmemenge der zentralen Warmwasserbereitung nach § 9 Abs. 2 HeizKV
  * (ADR-0010). Leer = bisheriges Verfahren über `hotWaterSharePercent`
  * (Pauschalanteil, nicht verordnungskonform; Prüfung warnt).
@@ -203,6 +225,8 @@ export const heatingCircuitSchema = z.strictObject({
   hotWaterSharePercent: percentSchema.nullish(),
   /** Vergleichswerte nach § 6a Abs. 3 Nr. 4 HeizKV (additiv, Schema v5). */
   consumptionBenchmark: consumptionBenchmarkSchema.nullish(),
+  /** Eigener Durchschnitt für die Monatsinformation (additiv, ADR-0014). */
+  averageUserBenchmark: averageUserBenchmarkSchema.nullish(),
   /** Wärmemenge Warmwasser nach § 9 Abs. 2 HeizKV (additiv, ADR-0010). */
   hotWaterEnergy: hotWaterEnergySchema.nullish(),
   /** Verteilung der Warmwasserkosten nach § 8 HeizKV (additiv, ADR-0010). */

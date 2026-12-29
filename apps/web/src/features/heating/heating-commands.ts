@@ -685,7 +685,7 @@ export function updateHeatingSystem(
  * (§ 6a Abs. 3 Nr. 4 HeizKV) gilt: fehlt `consumptionBenchmark` in der
  * Eingabe (oder ist `undefined`), bleiben die gespeicherten Werte erhalten;
  * `null` entfernt sie ausdrücklich, ein Objekt setzt sie neu. Dasselbe gilt
- * für `hotWaterEnergy` und `hotWaterAllocation` (ADR-0010); ohne zentrale
+ * für `averageUserBenchmark` (ADR-0014), `hotWaterEnergy` und `hotWaterAllocation` (ADR-0010); ohne zentrale
  * Warmwasserbereitung werden beide entfernt.
  */
 export function updateHeatingCircuit(
@@ -755,6 +755,10 @@ export function updateHeatingCircuit(
       input.consumptionBenchmark === undefined
         ? current.consumptionBenchmark
         : (input.consumptionBenchmark ?? undefined),
+    averageUserBenchmark:
+      input.averageUserBenchmark === undefined
+        ? current.averageUserBenchmark
+        : (input.averageUserBenchmark ?? undefined),
     legacyUnmapped: current.legacyUnmapped,
   }
   return validateResult({

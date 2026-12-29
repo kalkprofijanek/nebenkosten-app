@@ -41,6 +41,7 @@ const valueReasons: Readonly<Record<MonthlyValueUnavailableReason, string>> = {
   meter_not_assigned: 'kein Zähler zugeordnet',
   no_usage: 'Sie haben die Wohnung in diesem Monat nicht genutzt',
   usage_unknown: 'Nutzung nicht feststellbar',
+  meter_exchange_incomplete: 'Zählertausch in diesem Monat',
 }
 
 const averageReasons: Readonly<
@@ -74,6 +75,18 @@ export function averageUserExplanation(options: {
   share: string
 }): string {
   return `Durchschnittsnutzer: Mitte der Klasse „mittel“ der Vergleichswerte „${options.source}“ (${options.category}, Bezugsjahr ${options.referenceYear}), ${options.benchmark} kWh/m² im Jahr × ${options.area} m² ${options.areaLabel}, nach Gradtagszahlen auf Ihren Zeitraum verteilt (${options.share} des Jahres).`
+}
+
+export function measuredAverageExplanation(options: {
+  source: string
+  category: string
+  years: string
+  benchmark: string
+  area: string
+  areaLabel: string
+  share: string
+}): string {
+  return `Durchschnittsnutzer: gemessener Durchschnitt „${options.source}“ (${options.category}, ${options.years}), ${options.benchmark} kWh/m² im Jahr × ${options.area} m² ${options.areaLabel}, nach Gradtagszahlen auf Ihren Zeitraum verteilt (${options.share} des Jahres).`
 }
 
 export const AVERAGE_USER_APPROXIMATION =
