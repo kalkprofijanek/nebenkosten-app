@@ -316,6 +316,7 @@ Verbindliche Rechenvorgabe: Kontrolldifferenz-Toleranz **0,01 €** im Zielsyste
 - [`docs/BENUTZERHANDBUCH.md`](docs/BENUTZERHANDBUCH.md) – Bedienung für Anwender
 - [`docs/medien/README.md`](docs/medien/README.md) – Rundgang mit Screenshots und Musterabrechnungen (PDF)
 - [`docs/KI-ANLEITUNG.md`](docs/KI-ANLEITUNG.md) – Arbeiten mit Codex, Claude und ChatGPT
+- [`docs/VERBRAUCHSINFO-MONATSLAUF.md`](docs/VERBRAUCHSINFO-MONATSLAUF.md) – monatliche Verbrauchsinformation erstellen und per Outlook verschicken
 - [`docs/KI-PRIVACY-SETUP.md`](docs/KI-PRIVACY-SETUP.md) – lokale Bereinigung, PrivAiTe und Prüfung des Datenwegs
 - [`docs/DATENQUELLEN.md`](docs/DATENQUELLEN.md) – Klimafaktoren, Heizspiegel, CO₂-Preis und Rechtsgrundlagen (Quellen; im KI-Ablauf ruft der Agent die Werte selbst ab)
 - [`docs/BANK-CSV-FORMAT.md`](docs/BANK-CSV-FORMAT.md) – CSV-Import von Bankbuchungen

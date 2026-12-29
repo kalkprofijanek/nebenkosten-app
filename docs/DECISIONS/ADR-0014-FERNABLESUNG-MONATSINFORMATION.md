@@ -1,6 +1,6 @@
 # ADR-0014: Fernablesbarkeit und monatliche Verbrauchsinformation
 
-- Status: angenommen (Schritt 1 umgesetzt, Schritte 2 und 3 geplant)
+- Status: angenommen (Schritte 1 bis 6 umgesetzt)
 - Datum: 2026-10-21
 - Anlass: `docs/KONZEPT-MONATLICHE-VERBRAUCHSINFORMATION.md`,
   Entscheidungen des Nutzers vom 21.10.2026 (Task PR-46)
@@ -122,6 +122,36 @@ emailConsentDate }`; E-Mail nur mit Datum der Zustimmung, ohne Angabe
     - Dateien mit den neuen Feldern lassen sich mit älteren App-Versionen
       nicht öffnen.
 
+11. **Schritt 5 – Zählertausch, eigener Durchschnitt, Zählerstände
+    (29.12.2026, additiv, Schema v5, keine Migration):**
+    - Zählertausch im Monat: Sind alter und neuer Zähler derselben Einheit
+      zugeordnet, zählt der alte bis `validTo`, der neue ab `validFrom`
+      (selber oder folgender Tag; Ein- und Ausbauablesung ±1 Tag). Außerhalb
+      ihrer Einbauzeit bleiben Zähler unberücksichtigt. Fehlt der
+      lückenlose Anschluss, gibt es für den Monat keinen Wert
+      (`meter_exchange_incomplete`), auch keinen Teilwert.
+    - `HeatingCircuit.averageUserBenchmark`: gemessener Durchschnitt eigener
+      Wohnungen (kWh je m² und Jahr, ohne Warmwasser) mit Herkunft, Umfang
+      und Bezugsjahren; geht in der Monatsinformation dem Heizspiegel vor
+      (Annahme `E-46-6`). Die Jahresabrechnung bleibt unverändert.
+    - Das PDF nennt Zählernummer, Anfangs- und Endstand mit Datum.
+
+12. **Schritt 6 – Monatslauf ohne Browser (29.12.2026):**
+    `pnpm verbrauchsinfo` übernimmt die Zählerdatei, erzeugt E-Mail-Texte,
+    Prüfbericht und Versandliste und protokolliert den Versand; Fachlogik in
+    `apps/web/src/features/monthly-information/batch.ts`. Es verschickt nichts.
+    Die Werte stehen direkt in der E-Mail; ein PDF gibt es nur für Briefe
+    oder mit `--mit-pdf`. Beide Formen nutzen denselben Inhalt
+    (`buildMonthlyInformationContent`); die E-Mail zeigt ihn gekürzt, mit
+    Ergebnis zuerst, Verlauf und Spartipp (angelehnt an UBA, Climate Change
+    69/2021). Kosten und CO₂ bleiben weg: monatlich nicht vorgeschrieben.
+    **Offene Entscheidung:** Bei Ein- oder Auszug im Monat verschickt der Lauf
+    aus Datenschutzgründen nichts; ob § 6a HeizKV das zulässt, ist ungeklärt.
+    `scripts/verbrauchsinfo-outlook.ps1` legt daraus im lokalen Outlook
+    Entwürfe an und sendet nur mit `-Senden`. Die App bleibt ohne
+    Netzwerkzugriff (`connect-src 'none'`). Anleitung:
+    `docs/VERBRAUCHSINFO-MONATSLAUF.md`.
+
 ## Begründung der Einstufung
 
 - Warnung statt Fehler bei fehlender Fernablesbarkeit: Die Abrechnung bleibt
@@ -143,8 +173,15 @@ emailConsentDate }`; E-Mail nur mit Datum der Zustimmung, ohne Angabe
 - **E-46-4 (entschieden 21.10.2026):** Warmwassertemperatur ohne Angabe
   am Heizkreis: 60 °C,
   gekennzeichnet als Schätzwert.
-- **E-46-5:** Toleranz ±3 Tage für den Monatsendstand; Gültigkeit der
-  Zähler (`validFrom`/`validTo`) wird noch nicht geprüft.
+- **E-46-5:** Toleranz ±3 Tage für den Monatsendstand. Die Gültigkeit der
+  Zähler (`validFrom`/`validTo`) wird seit Schritt 5 ausgewertet.
+- **E-46-6 (Verfahren entschieden 29.12.2026, rechtliche Eignung offen):**
+  Durchschnittsnutzer aus eigenen Messwerten der Vorjahre. Die
+  Verordnungsbegründung (BR-Drs. 643/21, zu § 6a) lässt den Vergleich nur mit
+  Nutzern desselben Gebäudes nicht genügen; ob ein Durchschnitt über mehrere
+  Gebäude einer Wohnanlage ausreicht, ist nicht geklärt. Der Heizspiegel ist
+  bei Wärmepumpen (Strom statt Wärme) und dezentralem Warmwasser nicht direkt
+  mit Wohnungszählern vergleichbar.
 - **E-46-2 (entschieden 22.10.2026):** Ab Schritt 3 wird ein Monat ohne
   protokollierten Versand der Monatsinformation als **Warnung** gemeldet
   (vor der Freigabe zu bestätigen), nicht als Fehler.

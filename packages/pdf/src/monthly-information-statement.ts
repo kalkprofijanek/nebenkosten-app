@@ -10,250 +10,38 @@ import type {
   TableCell,
   TDocumentDefinitions,
 } from 'pdfmake/interfaces'
-import type { AppDataFile } from '@nebenkosten/schema'
-import {
-  resolveShippingAddress,
-  type MonthlyConsumptionInformation,
-  type MonthlyInformationAssumption,
-  type MonthlyTenantConsumption,
-  type MonthlyValue,
-} from '@nebenkosten/core'
+import { resolveShippingAddress } from '@nebenkosten/core'
 import { buildRecipientBlock, buildSenderBlock } from './address'
-import { formatIsoDate, formatNumber, formatPercent } from './format'
+import { formatIsoDate } from './format'
 import {
-  AVERAGE_USER_APPROXIMATION,
-  MONTHLY_INFORMATION_LEGAL_BASIS,
-  MONTHLY_INFORMATION_NOT_A_BILL,
-  MONTHLY_INFORMATION_PARTIAL_PERIOD,
-  averageUnavailableText,
-  averageUserExplanation,
-  hotWaterConversionText,
-  monthlyInformationContactSentence,
-  notCollectedText,
-} from './monthly-information-texts'
+  buildMonthlyInformationContent,
+  findOrThrow,
+  parseMonth,
+  type MonthlyInformationStatementContext,
+  type MonthlyInformationTable,
+} from './monthly-information-content'
 import { ADDRESS_WINDOW } from './tenant-statement'
 import { MUTED } from './tenant-statement-tables'
 import { PDF_TEXT } from './colors'
 
 const BLUE = PDF_TEXT
-const MONTH_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])$/u
-
-/** Kontext für die Verbrauchsinformation eines Mieters in einem Monat. */
-export interface MonthlyInformationStatementContext {
-  readonly appData: AppDataFile
-  readonly information: MonthlyConsumptionInformation
-  /** Eine Zeile aus `information.tenants`. */
-  readonly tenant: MonthlyTenantConsumption
-  readonly generatedAt: Date
-}
-
-interface CalendarMonth {
-  readonly key: string
-  readonly from: string
-  readonly to: string
-  readonly label: string
-}
-
-const monthFormatter = new Intl.DateTimeFormat('de-DE', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-function parseMonth(key: string): { year: number; month: number } {
-  const match = MONTH_PATTERN.exec(key)
-  if (!match) throw new Error(`Ungültiger Monat "${key}" (erwartet JJJJ-MM).`)
-  return { year: Number(match[1]), month: Number(match[2]) }
-}
-
-function calendarMonth(key: string, offset = 0): CalendarMonth {
-  const parsed = parseMonth(key)
-  const start = new Date(Date.UTC(parsed.year, parsed.month - 1 + offset, 1))
-  const end = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0),
-  )
+/** Beschriftung links, Werte rechtsbündig. */
+function pdfTable(table: MonthlyInformationTable, fontSize = 9): Content {
+  const cells = (texts: readonly string[], style?: string): TableCell[] =>
+    texts.map((text, index) => {
+      if (index === 0) return style ? { text, style } : text
+      return { text, ...(style ? { style } : {}), alignment: 'right' }
+    })
   return {
-    key: start.toISOString().slice(0, 7),
-    from: start.toISOString().slice(0, 10),
-    to: end.toISOString().slice(0, 10),
-    label: monthFormatter.format(start),
-  }
-}
-
-function range(from: string, to: string): string {
-  return `${formatIsoDate(from)} bis ${formatIsoDate(to)}`
-}
-
-function kwh(value: number): string {
-  return `${formatNumber(value, 0)} kWh`
-}
-
-function m3(value: number): string {
-  return `${formatNumber(value, 2)} m³`
-}
-
-function plainNumber(value: number): string {
-  return formatNumber(value, Number.isInteger(value) ? 0 : 2)
-}
-
-/** Wert mit Einheit; Teilzeiträume des Vergleichsmonats mit Zeitraum. */
-function valueText(
-  value: MonthlyValue,
-  month: CalendarMonth,
-  format: (value: number) => string,
-): string {
-  if (value.status === 'not_collected') return notCollectedText(value.reason)
-  const partial = value.from !== month.from || value.to !== month.to
-  return partial
-    ? `${format(value.value)} (${range(value.from, value.to)})`
-    : format(value.value)
-}
-
-interface Months {
-  readonly current: CalendarMonth
-  readonly previousMonth: CalendarMonth
-  readonly previousYearMonth: CalendarMonth
-}
-
-const rowLabels = (months: Months) =>
-  [
-    ['current', `Ihr Verbrauch ${months.current.label}`],
-    ['previousMonth', `Vormonat (${months.previousMonth.label})`],
-    [
-      'previousYearMonth',
-      `Gleicher Monat im Vorjahr (${months.previousYearMonth.label})`,
-    ],
-  ] as const
-
-function heatingTable(
-  tenant: MonthlyTenantConsumption,
-  months: Months,
-): Content {
-  const body: TableCell[][] = [
-    [
-      { text: 'Heizung', style: 'th' },
-      { text: 'Verbrauch', style: 'th', alignment: 'right' },
-    ],
-    ...rowLabels(months).map(([key, label]): TableCell[] => [
-      label,
-      {
-        text: valueText(tenant.heating[key], months[key], kwh),
-        alignment: 'right',
-      },
-    ]),
-  ]
-  const average = tenant.averageUser
-  if (average.status === 'compared' && average.includesHotWater)
-    body.push([
-      'Ihr Verbrauch Heizung und Warmwasser (zum Vergleich)',
-      {
-        text: average.ownKwh === null ? 'nicht erhoben' : kwh(average.ownKwh),
-        alignment: 'right',
-      },
-    ])
-  body.push([
-    average.status === 'compared' && average.includesHotWater
-      ? 'Durchschnittsnutzer (Heizung und Warmwasser)'
-      : 'Durchschnittsnutzer',
-    {
-      text:
-        average.status === 'compared'
-          ? kwh(average.value)
-          : averageUnavailableText(average.reason),
-      alignment: 'right',
+    table: {
+      headerRows: 1,
+      widths: table.head.map((_, index) => (index === 0 ? '*' : 'auto')),
+      body: [cells(table.head, 'th'), ...table.rows.map((row) => cells(row))],
     },
-  ])
-  return {
-    table: { headerRows: 1, widths: ['*', 'auto'], body },
+    fontSize,
     layout: 'lightHorizontalLines',
     margin: [0, 0, 0, 10],
   }
-}
-
-function hotWaterTable(
-  tenant: MonthlyTenantConsumption,
-  months: Months,
-): Content[] {
-  const hotWater = tenant.hotWater
-  if (!hotWater) return []
-  return [
-    {
-      table: {
-        headerRows: 1,
-        widths: ['*', 'auto', 'auto'],
-        body: [
-          [
-            { text: 'Warmwasser', style: 'th' },
-            { text: 'Menge', style: 'th', alignment: 'right' },
-            { text: 'Energie', style: 'th', alignment: 'right' },
-          ],
-          ...rowLabels(months).map(([key, label]): TableCell[] => [
-            label,
-            {
-              text: valueText(hotWater[key].m3, months[key], m3),
-              alignment: 'right',
-            },
-            {
-              text: valueText(hotWater[key].kwh, months[key], kwh),
-              alignment: 'right',
-            },
-          ]),
-        ],
-      },
-      layout: 'lightHorizontalLines',
-      margin: [0, 0, 0, 10],
-    },
-  ]
-}
-
-function explanations(tenant: MonthlyTenantConsumption, month: CalendarMonth) {
-  const lines: string[] = [MONTHLY_INFORMATION_LEGAL_BASIS]
-  const average = tenant.averageUser
-  if (average.status === 'compared') {
-    lines.push(
-      averageUserExplanation({
-        source: average.source,
-        category: average.category,
-        referenceYear: average.referenceYear,
-        benchmark: plainNumber(average.benchmarkKwhPerSqmYear),
-        area: plainNumber(average.areaSqm),
-        areaLabel:
-          average.areaBasis === 'heated_area'
-            ? 'beheizte Fläche'
-            : 'Wohnfläche',
-        share: formatPercent(average.degreeDayPermille / 10),
-      }),
-    )
-    if (average.approximation) lines.push(AVERAGE_USER_APPROXIMATION)
-  }
-  if (tenant.hotWater)
-    lines.push(
-      hotWaterConversionText(
-        plainNumber(tenant.hotWater.temperatureC),
-        tenant.hotWater.temperatureEstimated,
-      ),
-    )
-  if (tenant.from !== month.from || tenant.to !== month.to)
-    lines.push(MONTHLY_INFORMATION_PARTIAL_PERIOD)
-  lines.push(MONTHLY_INFORMATION_NOT_A_BILL)
-  return lines
-}
-
-/** Nur Annahmen, die die Werte dieses Mieters betreffen. */
-function relevantAssumptions(
-  assumptions: readonly MonthlyInformationAssumption[],
-  tenant: MonthlyTenantConsumption,
-): MonthlyInformationAssumption[] {
-  return assumptions.filter(({ code }) =>
-    code === 'E-46-3'
-      ? tenant.averageUser.status === 'compared'
-      : tenant.hotWater !== null,
-  )
-}
-
-function findOrThrow<T>(value: T | undefined, message: string): T {
-  if (value === undefined) throw new Error(message)
-  return value
 }
 
 function resolveParties(context: MonthlyInformationStatementContext) {
@@ -266,10 +54,6 @@ function resolveParties(context: MonthlyInformationStatementContext) {
   const ownerCompany = findOrThrow(
     masterData.ownerCompanies.find(({ id }) => id === property.ownerCompanyId),
     `Eigentümergesellschaft "${property.ownerCompanyId}" nicht gefunden.`,
-  )
-  const unit = findOrThrow(
-    masterData.units.find(({ id }) => id === tenant.unitId),
-    `Einheit "${tenant.unitId}" nicht gefunden.`,
   )
   const tenancy = findOrThrow(
     masterData.tenancies.find(({ id }) => id === tenant.tenancyId),
@@ -292,16 +76,7 @@ function resolveParties(context: MonthlyInformationStatementContext) {
       billingPeriod: { periodEnd: information.to },
     }),
   )
-  const contact = ownerCompany.contact
-  return {
-    sender: buildSenderBlock(ownerCompany, property),
-    recipient,
-    unit,
-    contactSentence: monthlyInformationContactSentence(
-      contact?.phone || contact?.mobile,
-      contact?.email,
-    ),
-  }
+  return { sender: buildSenderBlock(ownerCompany, property), recipient }
 }
 
 /**
@@ -313,25 +88,17 @@ function resolveParties(context: MonthlyInformationStatementContext) {
 export function buildMonthlyInformationStatement(
   context: MonthlyInformationStatementContext,
 ): TDocumentDefinitions {
-  const { information, tenant } = context
-  const { sender, recipient, unit, contactSentence } = resolveParties(context)
-  const months: Months = {
-    current: calendarMonth(information.month),
-    previousMonth: calendarMonth(information.month, -1),
-    previousYearMonth: calendarMonth(information.month, -12),
-  }
-  const partial =
-    tenant.from !== months.current.from || tenant.to !== months.current.to
+  const { sender, recipient } = resolveParties(context)
+  const info = buildMonthlyInformationContent(context)
   const senderAddressLines = [sender.street, sender.postalCodeAndCity].filter(
     (line): line is string => Boolean(line),
   )
   const senderLine = [...sender.nameLines, ...senderAddressLines].join(' · ')
-  const assumptions = relevantAssumptions(information.assumptions, tenant)
 
   return {
     pageSize: 'A4',
     pageMargins: [71, 46, 48, 58],
-    info: { title: `Verbrauchsinformation ${months.current.label}` },
+    info: { title: info.title },
     footer: () => ({
       text: senderLine,
       fontSize: 7,
@@ -371,42 +138,35 @@ export function buildMonthlyInformationStatement(
         alignment: 'right',
       },
       {
-        text: `Verbrauchsinformation ${months.current.label}`,
+        text: info.title,
         style: 'title',
         margin: [0, ADDRESS_WINDOW.titleTop - 46, 0, 4],
       },
       {
-        text: `Nutzungseinheit ${unit.label ?? ''} — Zeitraum ${range(months.current.from, months.current.to)}`,
-        margin: [0, 0, 0, partial ? 2 : 12],
+        text: info.period,
+        margin: [0, 0, 0, info.usagePeriod ? 2 : 12],
       },
-      partial
-        ? {
-            text: `Ihr Nutzungszeitraum: ${range(tenant.from, tenant.to)}`,
-            bold: true,
-            margin: [0, 0, 0, 12],
-          }
+      info.usagePeriod
+        ? { text: info.usagePeriod, bold: true, margin: [0, 0, 0, 12] }
         : { text: '' },
       { text: `${recipient.salutationLine},`, margin: [0, 0, 0, 6] },
-      {
-        text: `mit dieser Information teilen wir Ihnen Ihren Verbrauch für ${tenant.hotWater ? 'Heizung und Warmwasser' : 'Heizung'} im ${months.current.label} mit.`,
-        margin: [0, 0, 0, 10],
-      },
-      heatingTable(tenant, months),
-      ...hotWaterTable(tenant, months),
+      { text: info.intro, margin: [0, 0, 0, 10] },
+      ...info.consumption.map((table) => pdfTable(table)),
+      ...(info.meters ? [pdfTable(info.meters, 8)] : []),
       { text: 'Erläuterungen', style: 'th', margin: [0, 4, 0, 4] },
       {
-        ul: explanations(tenant, months.current),
+        ul: [...info.explanations],
         fontSize: 8,
         margin: [0, 0, 0, 8],
       },
-      ...(contactSentence
-        ? [{ text: contactSentence, margin: [0, 0, 0, 8] } as Content]
+      ...(info.contactSentence
+        ? [{ text: info.contactSentence, margin: [0, 0, 0, 8] } as Content]
         : []),
-      ...(assumptions.length > 0
+      ...(info.assumptions.length > 0
         ? [
             { text: 'Annahmen', style: 'th', margin: [0, 4, 0, 4] } as Content,
             {
-              ul: assumptions.map(({ detail }) => detail),
+              ul: [...info.assumptions],
               fontSize: 8,
               color: MUTED,
             } as Content,

@@ -166,6 +166,134 @@ function tenant(
   return found
 }
 
+describe('Zählertausch im Monat', () => {
+  /** hm1 wird am `removed` aus-, hm9 am `installed` eingebaut. */
+  function exchanged(removed: string, installed: string) {
+    const data = fixture()
+    const meters = data.masterData.meters
+    meters.find(({ id }) => id === 'hm1')!.validTo = removed
+    meters.push({
+      id: 'hm9',
+      propertyId: 'property',
+      kind: 'unit_heat',
+      meterNumber: 'NEU-9',
+      validFrom: installed,
+    })
+    for (const { meterAssignments } of data.billingData.heatingCircuits)
+      meterAssignments!.push({ meterId: 'hm9', unitId: 'u1' })
+    data.billingData.meterReadings = data.billingData.meterReadings.filter(
+      ({ meterId, date }) => meterId !== 'hm1' || date! <= '2026-02-28',
+    )
+    data.billingData.meterReadings.push(
+      reading('hm1', removed, 10500),
+      reading('hm9', installed, 3),
+      reading('hm9', '2026-03-31', 403),
+      reading('hm9', '2026-04-30', 603),
+    )
+    return data
+  }
+  const heating = (data: AppDataFile, month: string) =>
+    tenant(
+      calculateMonthlyConsumptionInformation(data, {
+        propertyId: 'property',
+        month,
+      }),
+      'o-u1',
+    ).heating
+
+  it('addiert alten und neuen Zähler bis und ab dem Tauschtag', () => {
+    for (const installed of ['2026-03-16', '2026-03-17']) {
+      const march = heating(exchanged('2026-03-16', installed), '2026-03')
+      // (10.500 − 10.100) + (403 − 3)
+      expect(march.current).toMatchObject({ status: 'collected', value: 800 })
+      expect(march.meters.map(({ meterId }) => meterId)).toEqual(['hm1', 'hm9'])
+    }
+  })
+
+  it('rechnet im Folgemonat nur mit dem neuen Zähler', () => {
+    const april = heating(exchanged('2026-03-16', '2026-03-16'), '2026-04')
+    expect(april.current).toMatchObject({ value: 200 })
+    expect(april.previousMonth).toMatchObject({ value: 800 })
+    expect(april.meters.map(({ meterId }) => meterId)).toEqual(['hm9'])
+  })
+
+  it('rechnet im Vormonat nur mit dem alten Zähler', () => {
+    expect(
+      heating(exchanged('2026-03-16', '2026-03-16'), '2026-02').current,
+    ).toMatchObject({ value: 1100 })
+  })
+
+  it('behandelt den Tausch am Monatsersten und Monatsletzten', () => {
+    const first = heating(exchanged('2026-03-01', '2026-03-01'), '2026-03')
+    expect(first.current).toMatchObject({ value: 800 })
+    const last = exchanged('2026-03-31', '2026-03-31')
+    last.billingData.meterReadings = last.billingData.meterReadings.filter(
+      ({ meterId, value }) => meterId !== 'hm9' || value.value !== 403,
+    )
+    expect(heating(last, '2026-03').current).toMatchObject({ value: 400 })
+  })
+
+  it('liefert bei einer Lücke zwischen den Zählern keinen Wert', () => {
+    const gap = heating(exchanged('2026-03-10', '2026-03-16'), '2026-03')
+    expect(gap.current).toMatchObject({
+      status: 'not_collected',
+      reason: 'meter_exchange_incomplete',
+    })
+    // Neuer Zähler ohne Vorgänger: nur ein Teil des Monats ist gemessen.
+    const alone = exchanged('2026-03-16', '2026-03-16')
+    for (const circuit of alone.billingData.heatingCircuits)
+      circuit.meterAssignments = [{ meterId: 'hm9', unitId: 'u1' }]
+    expect(heating(alone, '2026-03').current).toMatchObject({
+      reason: 'meter_exchange_incomplete',
+    })
+    expect(heating(alone, '2026-04').current).toMatchObject({ value: 200 })
+    expect(heating(alone, '2026-02').current).toMatchObject({
+      reason: 'meter_not_assigned',
+    })
+  })
+
+  it('verlangt die Ausbauablesung nahe am Tauschtag', () => {
+    const data = exchanged('2026-03-16', '2026-03-16')
+    data.billingData.meterReadings.find(
+      ({ meterId, date }) => meterId === 'hm1' && date === '2026-03-16',
+    )!.date = '2026-03-14'
+    expect(heating(data, '2026-03').current).toMatchObject({
+      reason: 'reading_missing',
+    })
+  })
+})
+
+describe('Durchschnittsnutzer aus eigenen Messwerten (E-46-6)', () => {
+  it('geht dem Heizspiegel vor und gilt auch ohne Warmwasserzähler', () => {
+    const data = fixture()
+    for (const item of data.billingData.heatingCircuits) {
+      item.consumptionBenchmark!.includesHotWater = true
+      item.averageUserBenchmark = {
+        source: 'Fiktive Abrechnungen',
+        category: '20 Wohnungen',
+        referenceYearFrom: 2024,
+        referenceYearTo: 2025,
+        kwhPerSqmYear: 90,
+      }
+    }
+    const result = calculateMonthlyConsumptionInformation(data, march)
+    const own = tenant(result, 'o-u1')
+    expect(own.averageUser).toMatchObject({
+      status: 'compared',
+      method: 'measured_average',
+      includesHotWater: false,
+      referenceYear: 2025,
+      referenceYearFrom: 2024,
+      // 90 kWh/m² × 80 m² × 130 ‰ (März)
+      value: 936,
+      ownKwh: 800,
+    })
+    expect(tenant(result, 'o-u2-a').averageUser.status).toBe('compared')
+    expect(result.assumptions.map(({ code }) => code)).toContain('E-46-6')
+    expect(result.assumptions.map(({ code }) => code)).not.toContain('E-46-3')
+  })
+})
+
 describe('Monatsendstand', () => {
   it('wählt die Ablesung am nächsten zum Monatsletzten innerhalb der Toleranz', () => {
     expect(MONTH_END_READING_TOLERANCE_DAYS).toBe(3)

@@ -6,6 +6,10 @@
  *   der zugeordneten Wohnungszähler (Heizung `unit_heat` in kWh,
  *   Warmwasser `unit_hot_water` in m³). Fehlende oder widersprüchliche
  *   Stände und negativer Verbrauch ergeben keinen Wert (kein Glattrechnen).
+ * - Zählertausch im Monat: `validTo` des alten und `validFrom` des neuen
+ *   Zählers (selber oder folgender Tag) trennen den Monat; der alte zählt bis
+ *   zur Ausbau-, der neue ab der Einbauablesung. Ohne lückenlosen Anschluss
+ *   gibt es keinen Wert.
  * - Zuordnungen (Heizkreise) stammen aus dem Abrechnungszeitraum des
  *   betrachteten Monats; Zählerstände sind zeitraumunabhängig (`meterId`).
  * - Ausgabe je Mieter-Nutzungszeitraum; Leerstand wird nicht ausgegeben.
@@ -31,12 +35,16 @@ import { degreeDayPermille } from '../heating/degree-days'
 import {
   type CalendarMonth,
   type DateInterval,
+  daysBetween,
   inclusiveDays,
   intersect,
   parseMonth,
   shiftMonth,
 } from './dates'
-import { selectMonthEndReading } from './readings'
+import {
+  EXCHANGE_READING_TOLERANCE_DAYS,
+  selectMonthEndReading,
+} from './readings'
 import type {
   MonthlyAverageUserComparison,
   MonthlyConsumptionInformation,
@@ -131,6 +139,59 @@ function occupancyInterval(
     { from: row.from ?? period.periodStart, to: row.to ?? period.periodEnd },
     { from: period.periodStart, to: period.periodEnd },
   )
+}
+
+/**
+ * Ein- bzw. Ausbau innerhalb des Monats. Am Monatsersten eingebaute oder am
+ * Monatsletzten noch vorhandene Zähler gelten für den ganzen Monat.
+ */
+function exchangeDates(meter: Meter | undefined, month: CalendarMonth) {
+  const { validFrom, validTo } = meter ?? {}
+  return {
+    installedOn: validFrom && validFrom > month.from ? validFrom : null,
+    removedOn: validTo && validTo < month.to ? validTo : null,
+  }
+}
+
+/** Zähler ist an mindestens einem Tag des Monats eingebaut. */
+function isInstalledIn(meter: Meter | undefined, month: CalendarMonth) {
+  return !(
+    (meter?.validFrom && meter.validFrom > month.to) ||
+    (meter?.validTo && meter.validTo < month.from)
+  )
+}
+
+/**
+ * Jeder im Monat eingebaute Zähler braucht einen am selben Tag oder am Tag
+ * davor ausgebauten Vorgänger und umgekehrt; sonst fehlt ein Teil des Monats.
+ */
+function exchangesAreSeamless(
+  list: readonly (Meter | undefined)[],
+  month: CalendarMonth,
+): boolean {
+  const follows = (removed: string, installed: string) => {
+    const gap = daysBetween(removed, installed)
+    return gap === 0 || gap === 1
+  }
+  return list.every((meter) => {
+    const { installedOn, removedOn } = exchangeDates(meter, month)
+    return (
+      (installedOn === null ||
+        list.some(
+          (other) =>
+            other !== meter &&
+            other?.validTo != null &&
+            follows(other.validTo, installedOn),
+        )) &&
+      (removedOn === null ||
+        list.some(
+          (other) =>
+            other !== meter &&
+            other?.validFrom != null &&
+            follows(removedOn, other.validFrom),
+        ))
+    )
+  })
 }
 
 export function calculateMonthlyConsumptionInformation(
@@ -308,8 +369,20 @@ export function calculateMonthlyConsumptionInformation(
     const cached = meterConsumptionCache.get(key)
     if (cached) return cached
     const readings = readingsByMeter.get(meterId) ?? []
-    const end = selectMonthEndReading(readings, target.to)
-    const start = selectMonthEndReading(readings, shiftMonth(target, -1).to)
+    const { installedOn, removedOn } = exchangeDates(
+      meters.get(meterId),
+      target,
+    )
+    const select = (exchangeDate: string | null, monthEnd: string) =>
+      exchangeDate === null
+        ? selectMonthEndReading(readings, monthEnd)
+        : selectMonthEndReading(
+            readings,
+            exchangeDate,
+            EXCHANGE_READING_TOLERANCE_DAYS,
+          )
+    const end = select(removedOn, target.to)
+    const start = select(installedOn, shiftMonth(target, -1).to)
     const ref = (selection: typeof end): MonthlyReadingRef | null =>
       selection.status === 'found'
         ? {
@@ -342,11 +415,27 @@ export function calculateMonthlyConsumptionInformation(
     return computed
   }
   const unitConsumption = (
-    meterIds: readonly string[],
+    assignedIds: readonly string[],
     target: CalendarMonth,
   ): Consumption => {
+    const meterIds = assignedIds.filter((meterId) =>
+      isInstalledIn(meters.get(meterId), target),
+    )
     if (meterIds.length === 0)
       return { ok: false, reason: 'meter_not_assigned', traces: [] }
+    if (
+      !exchangesAreSeamless(
+        meterIds.map((id) => meters.get(id)),
+        target,
+      )
+    )
+      return {
+        ok: false,
+        reason: 'meter_exchange_incomplete',
+        traces: meterIds.flatMap(
+          (meterId) => meterConsumption(meterId, target).traces,
+        ),
+      }
     const parts = meterIds.map((meterId) => meterConsumption(meterId, target))
     const traces = parts.flatMap(({ traces: list }) => list)
     const failed = parts.find((part) => !part.ok)
@@ -569,9 +658,18 @@ export function calculateMonthlyConsumptionInformation(
     })
   }
 
-  if (
-    result.tenants.some(({ averageUser }) => averageUser.status === 'compared')
+  const averageMethods = new Set(
+    result.tenants.flatMap(({ averageUser }) =>
+      averageUser.status === 'compared' ? [averageUser.method] : [],
+    ),
   )
+  if (averageMethods.has('measured_average'))
+    result.assumptions.push({
+      code: 'E-46-6',
+      detail:
+        'Durchschnittsnutzer: gemessener Durchschnittsverbrauch früherer Abrechnungsjahre in kWh je m² und Jahr × Wohnfläche, auf den Monat verteilt nach Gradtagszahlen.',
+    })
+  if (averageMethods.has('heizspiegel_medium_midpoint'))
     result.assumptions.push({
       code: 'E-46-3',
       detail:
@@ -606,16 +704,39 @@ function compareWithAverageUser(
     value: null,
     reason,
   })
+  const measured = circuit?.averageUserBenchmark
   const benchmark = circuit?.consumptionBenchmark
-  if (!benchmark) return unavailable('no_benchmark')
+  if (!measured && !benchmark) return unavailable('no_benchmark')
   const heated = unit.heatedAreaSqm?.value ?? 0
   const usable = unit.usableAreaSqm?.value ?? 0
   const areaBasis =
     heated > 0 ? 'heated_area' : usable > 0 ? 'usable_area' : null
   if (!areaBasis) return unavailable('area_unknown')
+  const areaSqm = areaBasis === 'heated_area' ? heated : usable
+  if (measured) {
+    // Am Wohnungszähler gemessen: direkt mit der Heizung vergleichbar, auch
+    // bei Wärmepumpen und dezentralem Warmwasser.
+    const share = degreeDayPermille(interval.from, interval.to)
+    return {
+      status: 'compared',
+      method: 'measured_average',
+      approximation: false,
+      includesHotWater: false,
+      source: measured.source,
+      category: measured.category,
+      referenceYear: measured.referenceYearTo,
+      referenceYearFrom: measured.referenceYearFrom,
+      benchmarkKwhPerSqmYear: measured.kwhPerSqmYear,
+      areaSqm,
+      areaBasis,
+      degreeDayPermille: round(share, 3),
+      value: round((measured.kwhPerSqmYear * areaSqm * share) / 1000, 0),
+      ownKwh: heatingKwh === null ? null : round(heatingKwh, 0),
+    }
+  }
+  if (!benchmark) return unavailable('no_benchmark')
   if (benchmark.includesHotWater && hotWaterKwh === undefined)
     return unavailable('hot_water_energy_unknown')
-  const areaSqm = areaBasis === 'heated_area' ? heated : usable
   const benchmarkKwhPerSqmYear =
     (benchmark.lowMaxKwhPerSqmYear + benchmark.mediumMaxKwhPerSqmYear) / 2
   const permille = degreeDayPermille(interval.from, interval.to)
@@ -635,6 +756,7 @@ function compareWithAverageUser(
     source: benchmark.source,
     category: benchmark.category,
     referenceYear: benchmark.referenceYear,
+    referenceYearFrom: benchmark.referenceYear,
     benchmarkKwhPerSqmYear,
     areaSqm,
     areaBasis,

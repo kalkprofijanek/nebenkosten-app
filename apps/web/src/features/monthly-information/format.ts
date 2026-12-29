@@ -33,6 +33,8 @@ export const VALUE_REASON_LABELS: Record<
   meter_not_assigned: 'kein Zähler zugeordnet',
   no_usage: 'in diesem Monat nicht bewohnt',
   usage_unknown: 'Nutzung im Monat nicht feststellbar',
+  meter_exchange_incomplete:
+    'Zählertausch im Monat ohne lückenlos anschließenden Zähler (Gültig von/bis prüfen)',
 }
 
 export const AVERAGE_REASON_LABELS: Record<

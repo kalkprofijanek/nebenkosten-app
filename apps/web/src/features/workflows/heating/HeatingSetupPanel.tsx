@@ -15,6 +15,8 @@ import {
   readConsumptionBenchmarkForm,
   type ConsumptionBenchmarkErrors,
 } from '../../heating/consumption-benchmark-form'
+import { readAverageUserBenchmarkForm } from '../../heating/average-user-benchmark-form'
+import { AverageUserBenchmarkFields } from './AverageUserBenchmarkFields'
 import { ConsumptionBenchmarkFields } from './ConsumptionBenchmarkFields'
 import {
   SEASONAL_PERFORMANCE_FACTOR_FIELD_NAMES,
@@ -89,7 +91,13 @@ export function HeatingSetupPanel({
     )
   }
 
+  const [averageErrors, setAverageErrors] = useState<{
+    readonly create?: string
+    readonly edit?: string
+  }>({})
+
   function toggleEditing(circuitId: string) {
+    setAverageErrors({})
     setEditBenchmarkErrors({})
     setEditHotWaterErrors({})
     setEditingId(editingId === circuitId ? null : circuitId)
@@ -102,7 +110,9 @@ export function HeatingSetupPanel({
     setCreateBenchmarkErrors(benchmark.ok ? {} : benchmark.errors)
     const hotWater = readHotWaterForm(form, form.has('hasCentralHotWater'))
     setCreateHotWaterErrors(hotWater.ok ? {} : hotWater.errors)
-    if (!benchmark.ok || !hotWater.ok) return
+    const average = readAverageUserBenchmarkForm(form)
+    setAverageErrors(average.ok ? {} : { create: average.error })
+    if (!benchmark.ok || !hotWater.ok || !average.ok) return
     if (
       apply((current) => {
         const dependencies = { createId: () => crypto.randomUUID() }
@@ -127,6 +137,7 @@ export function HeatingSetupPanel({
               ? optionalNumber(form, 'hotWaterSharePercent')
               : null,
             consumptionBenchmark: benchmark.value ?? undefined,
+            averageUserBenchmark: average.value ?? undefined,
             hotWaterEnergy: hotWater.hotWaterEnergy,
             hotWaterAllocation: hotWater.hotWaterAllocation,
             generatedHeatKwh: hotWater.generatedHeatKwh,
@@ -171,7 +182,9 @@ export function HeatingSetupPanel({
     setEditBenchmarkErrors(benchmark.ok ? {} : benchmark.errors)
     const hotWater = readHotWaterForm(form, hasCentralHotWater)
     setEditHotWaterErrors(hotWater.ok ? {} : hotWater.errors)
-    if (!benchmark.ok || !hotWater.ok) return
+    const average = readAverageUserBenchmarkForm(form)
+    setAverageErrors(average.ok ? {} : { edit: average.error })
+    if (!benchmark.ok || !hotWater.ok || !average.ok) return
     if (
       apply((current) => {
         let next = updateHeatingSystem(current, system.id, {
@@ -198,6 +211,7 @@ export function HeatingSetupPanel({
             ),
           },
           consumptionBenchmark: benchmark.value,
+          averageUserBenchmark: average.value,
           hotWaterEnergy: hotWater.hotWaterEnergy,
           hotWaterAllocation: hotWater.hotWaterAllocation,
           generatedHeatKwh: hotWater.generatedHeatKwh,
@@ -262,6 +276,10 @@ export function HeatingSetupPanel({
         <ConsumptionBenchmarkFields
           key={createFormKey}
           errors={createBenchmarkErrors}
+        />
+        <AverageUserBenchmarkFields
+          key={`average-${createFormKey}`}
+          error={averageErrors.create}
         />
         <button type="submit">Heizkreis anlegen</button>
       </form>
@@ -411,6 +429,10 @@ export function HeatingSetupPanel({
                       initial={circuit.consumptionBenchmark}
                       previous={previousBenchmark(circuit.buildingId)}
                       errors={editBenchmarkErrors}
+                    />
+                    <AverageUserBenchmarkFields
+                      initial={circuit.averageUserBenchmark}
+                      error={averageErrors.edit}
                     />
                     <button type="submit">Heizkreis speichern</button>
                   </form>

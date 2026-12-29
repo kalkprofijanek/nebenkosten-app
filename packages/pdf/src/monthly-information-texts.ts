@@ -41,6 +41,7 @@ const valueReasons: Readonly<Record<MonthlyValueUnavailableReason, string>> = {
   meter_not_assigned: 'kein Zähler zugeordnet',
   no_usage: 'Sie haben die Wohnung in diesem Monat nicht genutzt',
   usage_unknown: 'Nutzung nicht feststellbar',
+  meter_exchange_incomplete: 'Zählertausch in diesem Monat',
 }
 
 const averageReasons: Readonly<
@@ -76,6 +77,18 @@ export function averageUserExplanation(options: {
   return `Durchschnittsnutzer: Mitte der Klasse „mittel“ der Vergleichswerte „${options.source}“ (${options.category}, Bezugsjahr ${options.referenceYear}), ${options.benchmark} kWh/m² im Jahr × ${options.area} m² ${options.areaLabel}, nach Gradtagszahlen auf Ihren Zeitraum verteilt (${options.share} des Jahres).`
 }
 
+export function measuredAverageExplanation(options: {
+  source: string
+  category: string
+  years: string
+  benchmark: string
+  area: string
+  areaLabel: string
+  share: string
+}): string {
+  return `Durchschnittsnutzer: gemessener Durchschnitt „${options.source}“ (${options.category}, ${options.years}), ${options.benchmark} kWh/m² im Jahr × ${options.area} m² ${options.areaLabel}, nach Gradtagszahlen auf Ihren Zeitraum verteilt (${options.share} des Jahres).`
+}
+
 export const AVERAGE_USER_APPROXIMATION =
   'Näherung: Die Vergleichswerte enthalten die Energie für Warmwasser. Verglichen wird daher mit Ihrem Verbrauch für Heizung und Warmwasser zusammen; auch der Warmwasseranteil wird nach Gradtagszahlen verteilt.'
 
@@ -84,4 +97,27 @@ export function hotWaterConversionText(
   estimated: boolean,
 ): string {
   return `Warmwasser-Energie nach § 9 Abs. 2 HeizKV: 2,5 × m³ × (Warmwassertemperatur − 10 °C) mit ${temperature} °C.${estimated ? ` Temperatur ${temperature} °C geschätzt.` : ''}`
+}
+
+export const MONTHLY_INFORMATION_WEATHER_NOTE =
+  'Der Unterschied zum Vormonat liegt oft am Wetter. Aussagekräftiger ist der gleiche Monat im Vorjahr.'
+
+export const MONTHLY_INFORMATION_SHORT_LEGAL_NOTE =
+  'Diese Information nach § 6a Heizkostenverordnung ist keine Abrechnung. Maßgeblich bleibt die Jahresabrechnung.'
+
+export function averageUserShortNote(options: {
+  source: string
+  benchmark: string
+  area: string
+  years: string
+  includesHotWater: boolean
+}): string {
+  return `Durchschnitt${options.includesHotWater ? ' für Heizung und Warmwasser' : ''}: ${options.benchmark} kWh je m² und Jahr (${options.source}, ${options.years}) × ${options.area} m² Ihrer Wohnung, nach dem üblichen Heizbedarf auf den Monat verteilt.`
+}
+
+export function hotWaterShortNote(
+  temperature: string,
+  estimated: boolean,
+): string {
+  return `Warmwasser ist aus der Menge in kWh umgerechnet, bei ${estimated ? 'geschätzt ' : ''}${temperature} °C.`
 }

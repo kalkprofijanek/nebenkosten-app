@@ -21,6 +21,11 @@ export type MonthlyValueUnavailableReason =
    * und kein Einzugsdatum am Mietverhältnis).
    */
   | 'usage_unknown'
+  /**
+   * Ein- oder Ausbau im Monat ohne lückenlos anschließenden Zähler: Der
+   * Verbrauch des ganzen Monats ist nicht ermittelbar.
+   */
+  | 'meter_exchange_incomplete'
 
 /**
  * Monatswert einer Nutzung (aktueller Monat oder Vergleichsmonat).
@@ -98,9 +103,10 @@ export type MonthlyAverageUserComparison =
       status: 'compared'
       /**
        * Durchschnitt = Mitte der Klasse „mittel“ des Heizspiegels
-       * (E-46-3, entschieden 21.10.2026).
+       * (E-46-3, entschieden 21.10.2026) oder gemessener Durchschnitt
+       * eigener Wohnungen (E-46-6).
        */
-      method: 'heizspiegel_medium_midpoint'
+      method: 'heizspiegel_medium_midpoint' | 'measured_average'
       /**
        * `true`, wenn die Vergleichswerte Warmwasser enthalten: der
        * Warmwasseranteil wird wie Heizung nach Gradtagen auf den Monat
@@ -111,6 +117,8 @@ export type MonthlyAverageUserComparison =
       source: string
       category: string
       referenceYear: number
+      /** Erstes Jahr des Bezugszeitraums; sonst gleich `referenceYear`. */
+      referenceYearFrom: number
       benchmarkKwhPerSqmYear: number
       areaSqm: number
       areaBasis: 'heated_area' | 'usable_area'
@@ -163,7 +171,7 @@ export interface MonthlyInformationIssue {
 
 /** Offene fachliche Annahme, die das Ergebnis beeinflusst. */
 export interface MonthlyInformationAssumption {
-  code: 'E-46-3' | 'hot_water_temperature'
+  code: 'E-46-3' | 'E-46-6' | 'hot_water_temperature'
   detail: string
 }
 
