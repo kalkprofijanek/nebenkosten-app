@@ -16,7 +16,7 @@ import {
   type MonthlyConsumptionInformation,
   type MonthlyTenantConsumption,
 } from '@nebenkosten/core'
-import type { MonthlyInformationStatementContext } from '../src/monthly-information-statement'
+import type { MonthlyInformationStatementContext } from '../src/monthly-information-content'
 
 export const MONTH = '2026-10'
 

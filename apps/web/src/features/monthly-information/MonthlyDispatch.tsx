@@ -1,30 +1,16 @@
 import {
   calculateMonthlyConsumptionInformation,
   remoteReadableUnitIds,
-  type MonthlyConsumptionInformation,
-  type MonthlyTenantConsumption,
 } from '@nebenkosten/core'
-import {
-  MissingShippingAddressError,
-  buildMonthlyInformationStatement,
-  monthlyInformationFileName,
-} from '@nebenkosten/pdf'
-import type {
-  AppDataFile,
-  MonthlyInformationDispatchChannel,
-} from '@nebenkosten/schema'
+import { buildMonthlyInformationStatement } from '@nebenkosten/pdf'
+import type { AppDataFile } from '@nebenkosten/schema'
 import { useMemo, useState, type FormEvent } from 'react'
-import { tenantDisplayName } from '../prepayments/overview'
 import {
   blobBytes,
   downloadBlob,
   renderPdfBlob,
   renderZipBlob,
 } from '../pdf/render'
-import {
-  effectiveMonthlyInformationChannel,
-  tenancyEmailAddresses,
-} from './delivery'
 import { monthLabel, monthlyInformationMailto } from './dispatch-mail'
 import {
   findMonthlyDispatch,
@@ -32,6 +18,11 @@ import {
   removeMonthlyDispatch,
   summarizeMonthlyDispatch,
 } from './dispatch-commands'
+import {
+  buildDispatchRows,
+  dispatchErrorText as errorText,
+  type DispatchRow,
+} from './dispatch-rows'
 import { MONTH_PATTERN, germanDate, monthBounds } from './format'
 
 type Apply = (transform: (data: AppDataFile) => AppDataFile) => boolean
@@ -45,17 +36,6 @@ interface Props {
   readonly createId: () => string
 }
 
-interface DispatchRow {
-  readonly tenancyId: string
-  readonly tenant: MonthlyTenantConsumption
-  readonly name: string
-  readonly unitLabel: string
-  readonly channel: MonthlyInformationDispatchChannel
-  readonly addresses: readonly string[]
-  readonly fileName: string
-  readonly error: string | null
-}
-
 interface ExceptionDraft {
   readonly checked: boolean
   readonly note: string
@@ -63,64 +43,6 @@ interface ExceptionDraft {
 
 function isoDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-function errorText(caught: unknown, fallback: string): string {
-  if (caught instanceof MissingShippingAddressError)
-    return 'Versandadresse fehlt – bitte beim Mietverhältnis bzw. an der Wohnung eintragen.'
-  return caught instanceof Error ? caught.message : fallback
-}
-
-function buildRows(
-  data: AppDataFile,
-  info: MonthlyConsumptionInformation,
-  generatedAt: Date,
-): DispatchRow[] {
-  const units = new Map(data.masterData.units.map((unit) => [unit.id, unit]))
-  const seen = new Set<string>()
-  const readable = remoteReadableUnitIds(data, info.propertyId, info.to)
-  const tenants = info.tenants.filter(({ tenancyId, unitId }) => {
-    if (tenancyId == null || seen.has(tenancyId)) return false
-    if (!readable.has(unitId)) return false
-    seen.add(tenancyId)
-    return true
-  })
-  const perUnit = new Map<string, number>()
-  for (const { unitId } of tenants)
-    perUnit.set(unitId, (perUnit.get(unitId) ?? 0) + 1)
-  return tenants.map((tenant) => {
-    const tenancyId = tenant.tenancyId!
-    const name = tenantDisplayName(data, tenancyId)
-    const unitLabel = units.get(tenant.unitId)?.label ?? 'Wohnung'
-    // Mieterwechsel im Monat: Name ergänzen, damit Dateinamen eindeutig sind.
-    const fileName = monthlyInformationFileName(
-      info.month,
-      (perUnit.get(tenant.unitId) ?? 0) > 1
-        ? `${unitLabel} ${name}`
-        : unitLabel,
-    )
-    let error: string | null = null
-    try {
-      buildMonthlyInformationStatement({
-        appData: data,
-        information: info,
-        tenant,
-        generatedAt,
-      })
-    } catch (caught) {
-      error = errorText(caught, 'Das PDF kann nicht erzeugt werden.')
-    }
-    return {
-      tenancyId,
-      tenant,
-      name,
-      unitLabel,
-      channel: effectiveMonthlyInformationChannel(data, tenancyId),
-      addresses: tenancyEmailAddresses(data, tenancyId),
-      fileName,
-      error,
-    }
-  })
 }
 
 /**
@@ -154,7 +76,7 @@ export function MonthlyDispatch({
     [data, propertyId, month, remoteReadable],
   )
   const rows = useMemo(
-    () => (info ? buildRows(data, info, today()) : []),
+    () => (info ? buildDispatchRows(data, info, today()) : []),
     [data, info, today],
   )
   const [dispatchedOn, setDispatchedOn] = useState(() => isoDate(today()))
