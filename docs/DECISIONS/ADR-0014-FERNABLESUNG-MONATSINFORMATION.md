@@ -137,9 +137,12 @@ emailConsentDate }`; E-Mail nur mit Datum der Zustimmung, ohne Angabe
     - Das PDF nennt Zählernummer, Anfangs- und Endstand mit Datum.
 
 12. **Schritt 6 – Monatslauf ohne Browser (29.12.2026):**
-    `pnpm verbrauchsinfo` übernimmt die Zählerdatei, erzeugt PDFs,
+    `pnpm verbrauchsinfo` übernimmt die Zählerdatei, erzeugt E-Mail-Texte,
     Prüfbericht und Versandliste und protokolliert den Versand; Fachlogik in
     `apps/web/src/features/monthly-information/batch.ts`. Es verschickt nichts.
+    Die Werte stehen direkt in der E-Mail; ein PDF gibt es nur für Briefe
+    oder mit `--mit-pdf`. Beide Formen nutzen denselben Inhalt
+    (`buildMonthlyInformationContent`).
     `scripts/verbrauchsinfo-outlook.ps1` legt daraus im lokalen Outlook
     Entwürfe an und sendet nur mit `-Senden`. Die App bleibt ohne
     Netzwerkzugriff (`connect-src 'none'`). Anleitung:

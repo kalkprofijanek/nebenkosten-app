@@ -21,6 +21,7 @@ import {
   type MeterServiceColumnKey,
   type MeterServiceColumns,
 } from '@nebenkosten/import-export'
+import { buildMonthlyInformationContent } from '@nebenkosten/pdf'
 import type { AppDataFile } from '@nebenkosten/schema'
 import {
   MonthlyInformationCommandError,
@@ -30,11 +31,12 @@ import {
   monthlyDispatchRecipients,
   recordMonthlyDispatch,
 } from './dispatch-commands'
-import {
-  monthlyInformationMailBody,
-  monthlyInformationMailSubject,
-} from './dispatch-mail'
+import { monthlyInformationMailSubject } from './dispatch-mail'
 import { buildDispatchRows, type DispatchRow } from './dispatch-rows'
+import {
+  monthlyInformationMailContent,
+  type MonthlyInformationMailContent,
+} from './mail-content'
 import { VALUE_REASON_LABELS } from './format'
 
 export interface ReadingsFileResult {
@@ -115,7 +117,7 @@ export interface MonthlyBatchEntry {
   /** Auffälligkeiten, die den Versand nicht verhindern. */
   readonly hints: readonly string[]
   readonly subject: string
-  readonly body: string
+  readonly mail: MonthlyInformationMailContent
 }
 
 export interface MonthlyBatch {
@@ -162,6 +164,8 @@ export function buildMonthlyBatch(
     readonly propertyId: string
     readonly month: string
     readonly generatedAt: Date
+    /** E-Mails erhalten zusätzlich das PDF; dafür ist die Anschrift nötig. */
+    readonly withPdf?: boolean
   },
 ): MonthlyBatch {
   const information = calculateMonthlyConsumptionInformation(data, input)
@@ -175,7 +179,10 @@ export function buildMonthlyBatch(
     (row): MonthlyBatchEntry => {
       const { tenant, channel } = row
       const problems = [
-        ...(row.error ? [row.error] : []),
+        // Die Werte stehen in der E-Mail; nur das PDF braucht eine Anschrift.
+        ...(row.error && (channel !== 'email' || input.withPdf)
+          ? [row.error]
+          : []),
         ...valueProblem('Heizung', tenant.heating.current),
         ...(tenant.hotWater
           ? valueProblem('Warmwasser', tenant.hotWater.current.m3)
@@ -196,15 +203,17 @@ export function buildMonthlyBatch(
             : problems,
         hints: consumptionHints(row),
         subject: monthlyInformationMailSubject(input.month, row.unitLabel),
-        body: monthlyInformationMailBody({
-          addresses: row.addresses,
-          salutationName: row.name === 'Name nicht erfasst' ? null : row.name,
-          month: input.month,
-          unitLabel: row.unitLabel,
-          fileName: row.fileName,
-          includesHotWater: tenant.hotWater !== null,
-          senderName,
-        }),
+        mail: monthlyInformationMailContent(
+          buildMonthlyInformationContent({
+            appData: data,
+            information,
+            tenant,
+          }),
+          {
+            salutationName: row.name === 'Name nicht erfasst' ? null : row.name,
+            senderName,
+          },
+        ),
       }
     },
   )

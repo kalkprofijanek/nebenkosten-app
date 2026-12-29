@@ -102,11 +102,11 @@ describe('pnpm verbrauchsinfo', () => {
     expect(mail).toMatchObject({
       mietverhaeltnis: ID(12),
       empfaenger: [EMAIL],
-      pdf: 'Verbrauchsinformation_2026-03_EG-links.pdf',
+      pdf: null,
+      sha256: null,
     })
-    const pdf = await readFile(join(out, mail.pdf))
-    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
-    expect(createHash('sha256').update(pdf).digest('hex')).toBe(mail.sha256)
+    expect(mail.text).toContain('Ihr Verbrauch März 2026: 850 kWh')
+    expect(mail.html).toContain('>850 kWh</td>')
     const report = await readFile(join(out, 'pruefbericht.txt'), 'utf8')
     expect(report).toContain('2 Stände übernommen')
     expect(report).toContain('FREMD-9')
@@ -158,12 +158,33 @@ describe('pnpm verbrauchsinfo', () => {
       },
     ])
     expect((await readdir(out)).sort()).toEqual([
-      'Verbrauchsinformation_2026-03_EG-links.pdf',
       'pruefbericht.txt',
       'sicherung_2026-03.json',
       'sicherung_2026-03_versendet.json',
       'versandliste.json',
     ])
+  }, 60_000)
+
+  it('hängt das PDF nur auf Wunsch an', async () => {
+    const out = join(folder, 'mit-pdf')
+    const result = await run([
+      join(folder, 'daten.json'),
+      '--monat',
+      '2026-03',
+      '--zaehler',
+      join(folder, 'staende.csv'),
+      '--mit-pdf',
+      '--out',
+      out,
+    ])
+    expect(result).toMatchObject({ code: 0, stderr: '' })
+    const [mail] = JSON.parse(
+      await readFile(join(out, 'versandliste.json'), 'utf8'),
+    ).eintraege
+    expect(mail.pdf).toBe('Verbrauchsinformation_2026-03_EG-links.pdf')
+    const pdf = await readFile(join(out, mail.pdf))
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+    expect(createHash('sha256').update(pdf).digest('hex')).toBe(mail.sha256)
   }, 60_000)
 
   it('lehnt falsche Aufrufe ab', async () => {

@@ -4,7 +4,7 @@ Legt die E-Mails eines Monatslaufs (pnpm verbrauchsinfo) im klassischen
 Outlook als Entwürfe an oder versendet sie.
 
 .DESCRIPTION
-Je Mieter eine eigene E-Mail mit seinem PDF, nie CC oder BCC. Ohne -Senden
+Je Mieter eine eigene E-Mail mit seinen Werten, nie CC oder BCC. Ohne -Senden
 entstehen nur Entwürfe. Jeder Schritt steht im Versandprotokoll neben der
 Versandliste; was dort als gesendet oder unklar steht, wird nicht erneut
 verschickt. Siehe docs/VERBRAUCHSINFO-MONATSLAUF.md.
@@ -24,7 +24,7 @@ param(
     [switch]$Senden,
     # Alle E-Mails gehen nur an diese Adresse; eigenes Protokoll.
     [string]$Testempfaenger,
-    # Nur Liste, PDFs und Protokoll prüfen; Outlook wird nicht geöffnet.
+    # Nur Liste, Anhänge und Protokoll prüfen; Outlook wird nicht geöffnet.
     [switch]$NurPruefen
 )
 Set-StrictMode -Version 2
@@ -76,9 +76,11 @@ function Set-LogStatus($entry, [string]$status, [string]$entryId) {
 # Alles prüfen, bevor die erste E-Mail entsteht.
 $seen = @{}
 foreach ($entry in $entries) {
-    if ($seen.ContainsKey($entry.schluessel)) { throw "Mieter doppelt in der Versandliste: $($entry.pdf)" }
+    if ($seen.ContainsKey($entry.schluessel)) { throw "Mieter doppelt in der Versandliste: $($entry.betreff)" }
     $seen[$entry.schluessel] = $true
-    if (@($entry.empfaenger).Count -eq 0) { throw "Empfänger fehlt: $($entry.pdf)" }
+    if (@($entry.empfaenger).Count -eq 0) { throw "Empfänger fehlt: $($entry.betreff)" }
+    if (-not $entry.html) { throw "Inhalt fehlt: $($entry.betreff)" }
+    if (-not $entry.pdf) { continue }
     if ($entry.pdf -ne [IO.Path]::GetFileName($entry.pdf)) { throw "Unzulässiger Dateiname: $($entry.pdf)" }
     $file = Join-Path $folder $entry.pdf
     if (-not (Test-Path -LiteralPath $file)) { throw "PDF fehlt: $($entry.pdf)" }
@@ -86,7 +88,7 @@ foreach ($entry in $entries) {
         throw "PDF wurde nach dem Lauf verändert: $($entry.pdf)"
     }
 }
-Write-Output "Versandliste $($list.monat): $($entries.Count) E-Mails, alle PDFs vorhanden und unverändert."
+Write-Output "Versandliste $($list.monat): $($entries.Count) E-Mails, Inhalt und Anhänge vollständig."
 if ($NurPruefen) {
     foreach ($group in @($log.Values | Group-Object status)) { Write-Output "  Protokoll $($group.Name): $($group.Count)" }
     return
@@ -105,8 +107,8 @@ function New-Draft($entry) {
     $mail.SendUsingAccount = $account
     $mail.To = if ($test) { $Testempfaenger } else { @($entry.empfaenger) -join '; ' }
     $mail.Subject = if ($test) { "[TEST] $($entry.betreff)" } else { $entry.betreff }
-    $mail.Body = $entry.text
-    [void]$mail.Attachments.Add((Join-Path $folder $entry.pdf))
+    $mail.HTMLBody = $entry.html
+    if ($entry.pdf) { [void]$mail.Attachments.Add((Join-Path $folder $entry.pdf)) }
     $mail.Save()
     # Ohne Verschieben landet der Entwurf im Postfach des Standardkontos.
     if ($mail.Parent.EntryID -ne $drafts.EntryID) { return $mail.Move($drafts) }

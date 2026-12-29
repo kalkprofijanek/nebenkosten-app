@@ -7,8 +7,9 @@
  * 1. Lauf vorbereiten:
  *   pnpm verbrauchsinfo <sicherung.json> --monat 2027-02 --zaehler <stände.csv> --out <ordner>
  *     [--spalten "nummer=Gerät;datum=Datum;stand=Wert;einheit=Einheit"]
- *     [--dezimal punkt] [--objekt <id oder interne Nummer>]
- *   Ergebnis im Ordner: PDFs je Mieter, versandliste.json, pruefbericht.txt
+ *     [--dezimal punkt] [--objekt <id oder interne Nummer>] [--mit-pdf]
+ *   Die Werte stehen direkt in der E-Mail; PDFs entstehen nur für Briefe oder
+ *   mit --mit-pdf. Ergebnis im Ordner: versandliste.json, pruefbericht.txt
  *   und (bei neuen Ständen) sicherung_<monat>.json für den nächsten Monat.
  *
  * 2. Nach dem Versand protokollieren:
@@ -21,7 +22,7 @@ import { join, resolve } from 'node:path'
 import { createServer } from 'vite'
 
 const USAGE =
-  'Aufruf: pnpm verbrauchsinfo <sicherung.json> --monat JJJJ-MM --out <ordner> [--zaehler <datei.csv>] [--spalten "nummer=…;datum=…;stand=…;einheit=…"] [--dezimal komma|punkt] [--objekt <id>] [--protokoll <versandprotokoll.json>]'
+  'Aufruf: pnpm verbrauchsinfo <sicherung.json> --monat JJJJ-MM --out <ordner> [--zaehler <datei.csv>] [--spalten "nummer=…;datum=…;stand=…;einheit=…"] [--dezimal komma|punkt] [--objekt <id>] [--mit-pdf] [--protokoll <versandprotokoll.json>]'
 const OPTIONS = [
   '--monat',
   '--out',
@@ -44,12 +45,17 @@ function fail(message) {
 }
 
 const options = {}
+let withPdf = false
 const inputs = []
 const args = process.argv.slice(2).filter((arg) => arg !== '--')
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index]
   if (!arg.startsWith('--')) {
     inputs.push(arg)
+    continue
+  }
+  if (arg === '--mit-pdf') {
+    withPdf = true
     continue
   }
   const value = args[index + 1]
@@ -204,33 +210,39 @@ try {
       propertyId,
       month,
       generatedAt,
+      withPdf,
     })
     const require = createRequire(join(process.cwd(), 'apps/web/package.json'))
     const pdfMake = require('pdfmake/build/pdfmake.js')
     pdfMake.addVirtualFileSystem(require('pdfmake/build/vfs_fonts.js'))
     const mails = []
-    for (const { row, status, subject, body } of run.entries) {
+    for (const { row, status, subject, mail } of run.entries) {
       if (status !== 'email' && status !== 'letter') continue
-      const bytes = await pdfMake
-        .createPdf(
-          pdf.buildMonthlyInformationStatement({
-            appData: data,
-            information: run.information,
-            tenant: row.tenant,
-            generatedAt,
-          }),
-        )
-        .getBuffer()
-      await writeNew(join(outDir, row.fileName), bytes)
+      let sha256 = null
+      if (status === 'letter' || withPdf) {
+        const bytes = await pdfMake
+          .createPdf(
+            pdf.buildMonthlyInformationStatement({
+              appData: data,
+              information: run.information,
+              tenant: row.tenant,
+              generatedAt,
+            }),
+          )
+          .getBuffer()
+        await writeNew(join(outDir, row.fileName), bytes)
+        sha256 = createHash('sha256').update(bytes).digest('hex')
+      }
       if (status === 'email')
         mails.push({
           schluessel: `${propertyId}|${month}|${row.tenancyId}`,
           mietverhaeltnis: row.tenancyId,
           empfaenger: row.addresses,
           betreff: subject,
-          text: body,
-          pdf: row.fileName,
-          sha256: createHash('sha256').update(bytes).digest('hex'),
+          text: mail.text,
+          html: mail.html,
+          pdf: sha256 ? row.fileName : null,
+          sha256,
         })
     }
     const section = (title, status) => {

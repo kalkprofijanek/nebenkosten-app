@@ -36,6 +36,9 @@ eigenen Rechner; Mieterdaten gehören nicht ins Repository.
 pnpm verbrauchsinfo sicherung.json --monat 2027-02 --zaehler staende.csv --out lauf-2027-02
 ```
 
+Die Werte stehen als Tabelle direkt in der E-Mail. PDFs entstehen nur für
+Briefempfänger; mit `--mit-pdf` hängt an jeder E-Mail zusätzlich eines.
+
 Spalten werden an der Überschrift erkannt, sonst mit
 `--spalten "nummer=Gerät;datum=Datum;stand=Wert;einheit=Einheit"` zuordnen.
 Dezimalpunkt statt Komma: `--dezimal punkt`. Mehrere Objekte: `--objekt`.
@@ -65,8 +68,8 @@ pnpm verbrauchsinfo lauf-2027-02/sicherung_2027-02.json --monat 2027-02 --protok
 
 - Je Mieter eine eigene E-Mail, nie CC oder BCC.
 - Ohne `-Senden` entstehen nur Entwürfe.
-- Vor der ersten E-Mail wird geprüft, ob alle PDFs vorhanden und seit dem Lauf
-  unverändert sind.
+- Vor der ersten E-Mail wird geprüft, ob jede einen Inhalt hat und Anhänge
+  vorhanden und seit dem Lauf unverändert sind.
 - Jeder Schritt steht in `versandprotokoll.json`. Gesendetes wird nicht
   wiederholt. Bricht der Versand mitten in einer E-Mail ab oder ist ein Entwurf
   verschwunden, gilt der Eintrag als unklar und muss im Ordner „Gesendet“

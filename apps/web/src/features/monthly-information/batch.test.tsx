@@ -45,9 +45,14 @@ describe('buildMonthlyBatch', () => {
     expect(entries.map(({ status }) => status)).toEqual(['email', 'on_hold'])
     const [ready, held] = entries
     expect(ready!.subject).toBe('Verbrauchsinformation März 2026 – EG links')
-    expect(ready!.body).toContain('Guten Tag Erika Beispiel,')
-    expect(ready!.body).toContain('Heizung und Warmwasser')
-    expect(ready!.body).toContain('Beispiel Eigentum')
+    expect(ready!.mail.text).toContain('Guten Tag Erika Beispiel,')
+    expect(ready!.mail.text).toContain('Heizung und Warmwasser')
+    expect(ready!.mail.text).toContain('Beispiel Eigentum')
+    expect(ready!.mail.text).toContain('Ihr Verbrauch März 2026: 850 kWh')
+    expect(ready!.mail.text).toContain('Menge 3,46 m³, Energie')
+    expect(ready!.mail.html).toMatch(/>850 kWh<\/td>/u)
+    expect(ready!.mail.html).toContain('Wärmezähler HZ-1')
+    expect(ready!.mail.text).not.toContain('PDF')
     // Haus B: Vormonatsstand fehlt, keine Vergleichswerte.
     expect(held!.reasons.join()).toContain('Zählerstand zum Monatsende fehlt')
     expect(held!.hints.join()).toContain('Durchschnittsnutzer fehlt')
@@ -62,6 +67,30 @@ describe('buildMonthlyBatch', () => {
     const entry = build(data).entries[0]!
     expect(entry.status).toBe('no_channel')
     expect(entry.reasons).toEqual(['Keine Zustimmung zum E-Mail-Versand'])
+  })
+
+  it('braucht die Anschrift nur für das PDF', () => {
+    const data = fixture()
+    delete data.masterData.tenancies[0]!.shippingAddressStreet
+    delete data.masterData.tenancies[0]!.shippingAddressPostalCodeAndCity
+    delete data.masterData.properties[0]!.address
+    expect(build(data).entries[0]!.status).toBe('email')
+    const withPdf = buildMonthlyBatch(data, {
+      propertyId: PROPERTY,
+      month: '2026-03',
+      generatedAt: new Date('2026-04-02T08:00:00Z'),
+      withPdf: true,
+    }).entries[0]!
+    expect(withPdf.status).toBe('on_hold')
+    expect(withPdf.reasons.join()).toContain('Versandadresse fehlt')
+  })
+
+  it('maskiert Sonderzeichen in der HTML-Fassung', () => {
+    const data = fixture()
+    data.masterData.persons[0]!.displayName = 'Beispiel <b>& Co</b>'
+    const { html } = build(data).entries[0]!.mail
+    expect(html).toContain('&lt;b&gt;&amp; Co')
+    expect(html).not.toContain('<b>& Co')
   })
 
   it('weist auf auffällige Verbräuche hin', () => {
