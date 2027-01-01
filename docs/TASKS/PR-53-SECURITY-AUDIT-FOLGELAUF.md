@@ -3,6 +3,9 @@
 Stand: 28. Oktober 2026. Auftrag: Sicherheitsaudit vom 28.10.2026.
 Priorität 3. Abhängigkeit: PR-47 bis PR-49 umgesetzt.
 
+Status 1. Januar 2027: offen, vorbereitet, nicht gestartet (siehe
+„Vorbereitung und To-dos“).
+
 ## Anlass
 
 Der Audit vom 28.10.2026 war ein Teildurchgang:
@@ -39,3 +42,33 @@ Zurückgestellt bzw. außerhalb des Umfangs:
 ## Freigegebene Pfade
 
 Keine Codeänderungen. Nur `docs/TASKS/` (neue Task-Dateien für Befunde).
+
+## Vorbereitung und To-dos (1. Januar 2027)
+
+Werkzeugwahl: Der Cloudflare `security-audit-skill` bleibt Hauptwerkzeug.
+Decepticon ist verworfen: Es greift Netzwerke und Server an, die App hat kein
+Backend. Geplant wurde mit Skill-Stand `ff8913c` und Quellstand `6a97db5`.
+Das oben genannte Profil „standard“ gehört im Skill zum aufwendigeren
+Sechs-Phasen-Audit. Vorgeschlagen ist stattdessen dessen heutiger Standardweg,
+das „unit review“ mit Zweitprüfung und Folgeschritten; die Schätzung unten gilt
+dafür.
+
+| Variante              | Umfang                                                             | Dateien | KI-Prüfer | Dauer (Schätzung) |
+| --------------------- | ------------------------------------------------------------------ | ------- | --------- | ----------------- |
+| Teilaudit (empfohlen) | `apps/web`, `packages/core`, `persistence`, `pdf`, `import-export` | 246     | ca. 60    | ca. 1,2 Stunden   |
+| Vollaudit             | gesamtes Repository                                                | 372     | ca. 78    | ca. 1,5 Stunden   |
+
+Schätzung des Skills bei 4 Prüfern gleichzeitig und mittlerer Denktiefe.
+
+- [ ] Freigabe des Inhabers für Ablauf, Umfang und Kontingent einholen.
+- [ ] Freigabe für den Datenabfluss einholen: Namen und Versionen öffentlicher
+      Abhängigkeiten an OSV und Paketregister; Download einzelner Paketquellen
+      ohne Installationsskripte.
+- [ ] Vorhandene Meldungen unter _Security → Code scanning_ sichten (Inhaber).
+- [ ] Skill neu holen, Planung und Selbsttest der Prüfer wiederholen, dann
+      Audit durchführen. Der Standardlauf führt keinen Code aus: Funde
+      anschließend einzeln nachstellen.
+- [ ] Ergänzend Module aus `trailofbits/skills` nutzen:
+      `supply-chain-risk-auditor` und `variant-analysis`.
+- [ ] Eigenen Task für Property-Tests der JSON-, CSV- und ZIP-Importe mit
+      `fast-check` anlegen (neue Abhängigkeit, nur künstliche Daten).
